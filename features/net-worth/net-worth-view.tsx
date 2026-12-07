@@ -30,7 +30,7 @@ function historyWithCurrent(data: AppData, portfolio: number) {
 function PortfolioRow({ value }: { value: number }) {
   const { dict, format, locale } = useI18n();
   return (
-    <Link href={`/${locale}/investments`} className="flex w-full items-center gap-3 rounded-[10px] px-2 py-2.5 hover:bg-surface-2">
+    <Link href={`/${locale}/investments`} className="-mx-2 flex items-center gap-3 rounded-[10px] px-2 py-2.5 hover:bg-surface-2">
       <span className="flex min-w-0 flex-1 flex-col">
         <strong className="truncate font-semibold">{dict.netWorth.portfolio}</strong>
         <small className="text-[13px] text-muted">{dict.netWorth.portfolioHint}</small>
@@ -77,7 +77,7 @@ function AccountList({
             key={account.id}
             type="button"
             onClick={() => onEdit(account)}
-            className="flex w-full cursor-pointer items-center gap-3 rounded-[10px] px-2 py-2.5 text-left hover:bg-surface-2"
+            className="-mx-2 flex w-[calc(100%+1rem)] cursor-pointer items-center gap-3 rounded-[10px] px-2 py-2.5 text-left hover:bg-surface-2"
           >
             <strong className="flex-1 truncate font-semibold">{account.name}</strong>
             <span className="font-semibold tabular-nums">{format.money(account.balance)}</span>
