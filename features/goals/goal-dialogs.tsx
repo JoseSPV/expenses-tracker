@@ -29,7 +29,8 @@ function GoalForm({ goal, onClose }: { goal?: Goal; onClose: () => void }) {
   const [target, setTarget] = useState(goal ? String(goal.target) : "");
   const [saved, setSaved] = useState(goal ? String(goal.saved) : "0");
   const [deadline, setDeadline] = useState(goal?.deadline ?? `${addMonths(currentMonth(), 12)}-01`);
-  const [color, setColor] = useState(goal?.color ?? nextPaletteColor(data?.goals.map((item) => item.color) ?? []));
+  // Goals no longer pick a color (state drives it); keep the stored field for existing data.
+  const color = goal?.color ?? nextPaletteColor(data?.goals.map((item) => item.color) ?? []);
   const parsedTarget = parseMoney(target);
   const parsedSaved = parseMoney(saved);
 
@@ -68,9 +69,6 @@ function GoalForm({ goal, onClose }: { goal?: Goal; onClose: () => void }) {
       </Field>
       <Field label={text.deadline}>
         <Input type="date" required value={deadline} onChange={(e) => setDeadline(e.target.value)} />
-      </Field>
-      <Field label={dict.common.color}>
-        <Input type="color" value={color} onChange={(e) => setColor(e.target.value)} />
       </Field>
     </DialogForm>
   );

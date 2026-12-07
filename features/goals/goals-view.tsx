@@ -11,6 +11,7 @@ import { sum } from "@/lib/domain/sum";
 import type { Goal } from "@/lib/domain/types";
 import { useAppData } from "@/lib/store/use-app-data";
 import { ContributionDialog, GoalFormDialog } from "./goal-dialogs";
+import { goalBarColor } from "./goal-status";
 
 type Dialogs = { kind: "edit"; goal?: Goal } | { kind: "contribute"; goal: Goal } | null;
 
@@ -20,7 +21,7 @@ function GoalCard({ goal, onEdit, onContribute }: { goal: Goal; onEdit: () => vo
   const progress = goalProgress(goal);
 
   return (
-    <Card className="flex flex-col gap-3 border-t-4" style={{ borderTopColor: goal.color }}>
+    <Card className="flex flex-col gap-3">
       <div className="flex items-center gap-2">
         <strong className="flex-1 truncate">{goal.name}</strong>
         <Badge>{format.message(text.by, { date: format.date(goal.deadline, { month: "short", year: "numeric" }) })}</Badge>
@@ -31,7 +32,7 @@ function GoalCard({ goal, onEdit, onContribute }: { goal: Goal; onEdit: () => vo
           {format.message(text.progress, { amount: format.money(goal.target), percent: format.percent(progress.ratio) })}
         </div>
       </div>
-      <Progress label={goal.name} ratio={progress.ratio} color={goal.color} />
+      <Progress label={goal.name} ratio={progress.ratio} color={goalBarColor(progress.done)} />
       <div className="text-sm">
         {progress.done ? (
           <Badge tone="success">{text.reached}</Badge>

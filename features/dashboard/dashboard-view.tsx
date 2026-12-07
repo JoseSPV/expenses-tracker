@@ -10,6 +10,7 @@ import { ColorDot, EmptyState, Kpi, KpiGrid, Legend, Progress } from "@/componen
 import { ViewSkeleton } from "@/components/ui/view-skeleton";
 import { useI18n } from "@/i18n/i18n-provider";
 import { budgetRows } from "@/lib/domain/budgets";
+import { goalBarColor } from "@/features/goals/goal-status";
 import { goalProgress } from "@/lib/domain/finance";
 import { categoryOrPlaceholder, monthlyTrend, spendingByCategory, totals, transactionsInMonth, typeOf, upcomingRecurring } from "@/lib/domain/selectors";
 import type { AppData, MonthKey } from "@/lib/domain/types";
@@ -129,14 +130,14 @@ function GoalSummary({ data }: { data: AppData }) {
   return (
     <ul className="flex flex-col gap-4">
       {goals.map((goal) => {
-        const { ratio } = goalProgress(goal);
+        const { ratio, done } = goalProgress(goal);
         return (
           <li key={goal.id} className="flex flex-col gap-2">
             <div className="flex items-center justify-between gap-2">
               <strong className="truncate">{goal.name}</strong>
               <span className="text-muted">{format.percent(ratio)}</span>
             </div>
-            <Progress label={goal.name} ratio={ratio} color={goal.color} />
+            <Progress label={goal.name} ratio={ratio} color={goalBarColor(done)} />
             <div className="flex flex-wrap justify-between gap-x-3 text-[13px] text-muted">
               <span>{format.message(dict.dashboard.goalSaved, { amount: format.money(goal.saved) })}</span>
               <span>{format.message(dict.dashboard.goalTarget, { amount: format.money(goal.target) })}</span>
