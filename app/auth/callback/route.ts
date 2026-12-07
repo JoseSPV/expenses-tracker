@@ -20,7 +20,10 @@ export async function GET(request: NextRequest) {
       const { error } = await supabase.auth.exchangeCodeForSession(code);
       if (!error) {
         const { data } = await supabase.auth.getClaims();
-        if (isAllowedEmail(claimEmail(data?.claims), process.env.ALLOWED_GOOGLE_EMAILS)) return NextResponse.redirect(home);
+        if (isAllowedEmail(claimEmail(data?.claims), process.env.ALLOWED_GOOGLE_EMAILS)) {
+          home.searchParams.set("auth", "signed-in");
+          return NextResponse.redirect(home);
+        }
         await supabase.auth.signOut();
         home.searchParams.set("auth", "denied");
         return NextResponse.redirect(home);

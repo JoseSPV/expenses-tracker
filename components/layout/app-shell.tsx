@@ -1,6 +1,6 @@
 "use client";
 
-import Link from "next/link";
+import Link, { useLinkStatus } from "next/link";
 import { usePathname } from "next/navigation";
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import { ChevronLeft, ChevronRight, Plus, SunMoon } from "lucide-react";
@@ -15,14 +15,33 @@ import { bindAccount } from "@/lib/store/app-store";
 import { cn } from "@/lib/utils";
 import { CloudStatus } from "./cloud-status";
 import { MonthProvider, useMonth } from "./month-context";
+import { HeaderAccount, SidebarAccount } from "./account-badge";
+import { AuthReturnToast } from "./auth-return-toast";
 import { ACCOUNT_ITEMS, NAV_ITEMS, activeNavItem, hrefFor, type NavItem } from "./navigation";
 import { PersonProvider } from "./person-context";
 import { toggleTheme } from "./theme";
 
+/** A thin bar across the top of the window while the clicked section is on its way. */
+function NavPending() {
+  const { pending } = useLinkStatus();
+
+  return (
+    <span
+      aria-hidden
+      className={cn(
+        "pointer-events-none fixed inset-x-0 top-0 z-50 h-0.5 overflow-hidden transition-opacity",
+        pending ? "opacity-100 delay-100" : "opacity-0",
+      )}
+    >
+      <span className="block h-full w-2/5 animate-indeterminate bg-primary" />
+    </span>
+  );
+}
+
 function NavLinks({ items, activeSegment }: { items: NavItem[]; activeSegment?: string }) {
   const { locale, dict } = useI18n();
 
-  return items.map(({ segment, labelKey, icon: Icon }) => {
+  return items.map(({ segment, labelKey, icon: Icon, desktopHidden }) => {
     const active = segment === activeSegment;
     return (
       <Link
@@ -32,16 +51,18 @@ function NavLinks({ items, activeSegment }: { items: NavItem[]; activeSegment?: 
         className={cn(
           "flex min-h-11 min-w-16 shrink-0 flex-col items-center justify-center gap-0.5 rounded-[10px] px-2.5 py-1.5 text-[11px] leading-none font-medium text-muted hover:bg-surface-2 hover:text-fg md:min-h-0 md:w-full md:min-w-0 md:shrink md:flex-row md:justify-start md:gap-3 md:px-3 md:py-2.5 md:text-[15px] md:leading-normal",
           active && "bg-primary/13 text-primary hover:bg-primary/13 hover:text-primary",
+          desktopHidden && "md:hidden",
         )}
       >
         <Icon size={20} strokeWidth={1.8} aria-hidden />
         <span>{dict.nav[labelKey]}</span>
+        <NavPending />
       </Link>
     );
   });
 }
 
-function Sidebar({ activeSegment }: { activeSegment?: string }) {
+function Sidebar({ activeSegment, person }: { activeSegment?: string; person: Person | null }) {
   const { locale, dict } = useI18n();
   const navRef = useRef<HTMLDivElement>(null);
 
@@ -65,7 +86,7 @@ function Sidebar({ activeSegment }: { activeSegment?: string }) {
       </Link>
       <div
         ref={navRef}
-        className="flex gap-1 overflow-x-auto [scrollbar-width:none] md:min-h-0 md:flex-1 md:flex-col md:overflow-visible md:[&::-webkit-scrollbar]:hidden [&::-webkit-scrollbar]:hidden"
+        className="flex gap-1 overflow-x-auto [scrollbar-width:none] md:min-h-0 md:flex-1 md:flex-col md:overflow-x-hidden md:overflow-y-auto md:[&::-webkit-scrollbar]:hidden [&::-webkit-scrollbar]:hidden"
       >
         <nav aria-label={dict.nav.label} className="flex gap-1 md:flex-col md:gap-1">
           <NavLinks items={NAV_ITEMS} activeSegment={activeSegment} />
@@ -76,6 +97,7 @@ function Sidebar({ activeSegment }: { activeSegment?: string }) {
           <NavLinks items={ACCOUNT_ITEMS} activeSegment={activeSegment} />
         </nav>
       </div>
+      <SidebarAccount person={person} active={activeSegment === "profile"} />
     </aside>
   );
 }
@@ -130,10 +152,10 @@ export function AppShell({ children, person, notice }: { children: ReactNode; pe
     <PersonProvider person={person}>
       <MonthProvider>
         <div className="grid min-h-screen md:grid-cols-[232px_minmax(0,1fr)]">
-          <Sidebar activeSegment={active?.segment} />
+          <Sidebar activeSegment={active?.segment} person={person} />
           <div className="min-w-0">
             <header className="sticky top-0 z-10 flex flex-wrap items-center gap-4 border-b bg-bg/85 px-4 py-3 backdrop-blur-md md:px-8">
-              <h1 ref={headingRef} tabIndex={-1} className="min-w-0 flex-1 truncate text-xl font-bold sm:text-[22px]">
+              <h1 ref={headingRef} tabIndex={-1} className="min-w-0 flex-1 truncate text-xl font-bold outline-none sm:text-[22px]">
                 {title}
               </h1>
               {active?.usesMonth ? <MonthPicker /> : null}
@@ -142,6 +164,7 @@ export function AppShell({ children, person, notice }: { children: ReactNode; pe
                   <SunMoon size={18} />
                 </Button>
                 <HelpTour pathname={pathname} onForm={setTransactionOpen} onActive={setTourActive} />
+                <HeaderAccount person={person} />
                 <Button variant="primary" data-tour="add-transaction" onClick={() => setTransactionOpen(true)} aria-label={dict.shell.addTransaction}>
                   <Plus size={16} aria-hidden />
                   <span className="max-sm:hidden">{dict.shell.addTransaction}</span>
@@ -160,6 +183,7 @@ export function AppShell({ children, person, notice }: { children: ReactNode; pe
           </div>
         </div>
         <TransactionFormDialog open={transactionOpen} onClose={closeTransaction} />
+        <AuthReturnToast person={person} />
       </MonthProvider>
     </PersonProvider>
   );

@@ -1,5 +1,6 @@
 import type { ButtonHTMLAttributes } from "react";
 import { cn } from "@/lib/utils";
+import { Spinner } from "./spinner";
 
 const VARIANTS = {
   primary: "border-primary bg-primary text-primary-fg hover:brightness-110",
@@ -17,19 +18,36 @@ const SIZES = {
 export interface ButtonProps extends ButtonHTMLAttributes<HTMLButtonElement> {
   variant?: keyof typeof VARIANTS;
   size?: keyof typeof SIZES;
+  /** Shows a spinner, marks the button busy and blocks a second press. */
+  pending?: boolean;
 }
 
-export function Button({ className, type = "button", variant = "outline", size = "md", ...props }: ButtonProps) {
+export function Button({
+  className,
+  type = "button",
+  variant = "outline",
+  size = "md",
+  pending = false,
+  disabled,
+  children,
+  ...props
+}: ButtonProps) {
   return (
     <button
       type={type}
+      disabled={disabled || pending}
+      aria-busy={pending || undefined}
       className={cn(
-        "inline-flex shrink-0 cursor-pointer items-center justify-center gap-1.5 whitespace-nowrap rounded-[10px] border font-semibold transition active:translate-y-px disabled:cursor-not-allowed disabled:opacity-40",
+        "inline-flex shrink-0 cursor-pointer items-center justify-center gap-1.5 whitespace-nowrap rounded-[10px] border font-semibold transition active:translate-y-px",
+        pending ? "opacity-75 disabled:cursor-progress" : "disabled:cursor-not-allowed disabled:opacity-40",
         VARIANTS[variant],
         SIZES[size],
         className,
       )}
       {...props}
-    />
+    >
+      {pending ? <Spinner /> : null}
+      {children}
+    </button>
   );
 }

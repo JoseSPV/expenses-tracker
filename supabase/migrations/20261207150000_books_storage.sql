@@ -104,6 +104,8 @@ create table public.recurring_items (
   category_id text not null,
   frequency text not null check (frequency in ('weekly', 'monthly', 'yearly')),
   next_date date not null,
+  -- Day a monthly or yearly item is due on, so the 31st survives a short month. Null: the day of next_date.
+  due_day integer check (due_day between 1 and 31),
   version integer not null default 1 check (version > 0),
   updated_by uuid references auth.users (id) on delete set null,
   updated_at timestamptz not null default now(),
@@ -139,6 +141,8 @@ create table public.instruments (
   id text not null,
   ticker text not null check (length(btrim(ticker)) > 0),
   name text not null check (length(btrim(name)) > 0),
+  -- Optional short name for charts.
+  alias text,
   currency text not null check (currency ~ '^[A-Z]{3}$'),
   color text not null,
   -- { value, eurRate, date } as entered by hand. Null: the position has no market value.

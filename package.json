@@ -2,6 +2,7 @@
   "name": "expenses-tracker",
   "version": "0.1.0",
   "private": true,
+  "type": "module",
   "scripts": {
     "dev": "next dev",
     "build": "next build",
@@ -29,5 +30,21 @@
     "eslint-config-next": "^16.4.6",
     "tailwindcss": "^4.3.5",
     "typescript": "npm:@typescript/typescript6@^6.0.2"
+  },
+  "allowScripts": {
+    "unrs-resolver": true
+  },
+  "overrides": {
+    "eslint-config-next": {
+      "eslint-plugin-react": {
+        "eslint": "$eslint"
+      },
+      "eslint-plugin-import": {
+        "eslint": "$eslint"
+      },
+      "eslint-plugin-jsx-a11y": {
+        "eslint": "$eslint"
+      }
+    }
   }
 }

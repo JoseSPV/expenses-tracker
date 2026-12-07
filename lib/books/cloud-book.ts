@@ -77,6 +77,7 @@ function rowsOf(data: AppData, table: BookTable): Row[] {
         category_id: r.categoryId,
         frequency: r.frequency,
         next_date: r.nextDate,
+        due_day: r.dueDay ?? null,
       }));
     case "net_worth_accounts":
       return data.accounts.map((a) => ({ id: a.id, name: a.name, kind: a.kind, balance: a.balance }));
@@ -87,6 +88,7 @@ function rowsOf(data: AppData, table: BookTable): Row[] {
         id: i.id,
         ticker: i.ticker,
         name: i.name,
+        alias: i.alias ?? null,
         currency: i.currency,
         color: i.color,
         price: i.price ?? null,
@@ -153,7 +155,7 @@ export function bookFromRows(rows: BookRows): { data: AppData; versions: Version
   data.recurring = rows.recurring_items.map((row): RecurringItem => {
     version("recurring_items", row);
     const frequency = row.frequency === "weekly" || row.frequency === "yearly" ? row.frequency : "monthly";
-    return {
+    const item: RecurringItem = {
       id: str(row.id),
       name: str(row.name),
       amount: num(row.amount),
@@ -161,6 +163,8 @@ export function bookFromRows(rows: BookRows): { data: AppData; versions: Version
       frequency,
       nextDate: day(row.next_date),
     };
+    if (row.due_day !== null && row.due_day !== undefined) item.dueDay = num(row.due_day);
+    return item;
   });
   data.accounts = rows.net_worth_accounts.map((row): Account => {
     version("net_worth_accounts", row);
@@ -181,6 +185,7 @@ export function bookFromRows(rows: BookRows): { data: AppData; versions: Version
       color: str(row.color),
       version: version("instruments", row),
     };
+    if (typeof row.alias === "string" && row.alias) instrument.alias = row.alias;
     const price = row.price as { value?: unknown; eurRate?: unknown; date?: unknown } | null | undefined;
     if (price && typeof price === "object") instrument.price = { value: num(price.value), eurRate: num(price.eurRate), date: day(price.date) };
     return instrument;

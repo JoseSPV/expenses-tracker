@@ -13,12 +13,12 @@ function sample(): AppData {
     transactions: [{ id: "t1", amount: 12.5, categoryId: "food", date: "2026-11-02", note: "pan", version: 1 }],
     budgets: { food: 300 },
     goals: [{ id: "g1", name: "Viaje", target: 1000, saved: 50, deadline: "2027-06-01", color: "#00f" }],
-    recurring: [{ id: "r1", name: "Luz", amount: 40, categoryId: "food", frequency: "monthly", nextDate: "2026-12-05" }],
+    recurring: [{ id: "r1", name: "Luz", amount: 40, categoryId: "food", frequency: "monthly", nextDate: "2026-12-05", dueDay: 31 }],
     accounts: [{ id: "a1", name: "Banco", kind: "asset", balance: 2000 }],
     netWorthHistory: [{ month: "2026-11", assets: 2000, liabilities: 0 }],
     instruments: [
       { id: "i1", ticker: "ACME", name: "Acme", currency: "USD", color: "#123", price: { value: 10, eurRate: 0.9, date: "2026-11-30" }, version: 1 },
-      { id: "i2", ticker: "EUR1", name: "Fondo", currency: "EUR", color: "#456", version: 1 },
+      { id: "i2", ticker: "EUR1", name: "Fondo", alias: "Indexado", currency: "EUR", color: "#456", version: 1 },
     ],
     investmentTransactions: [
       {

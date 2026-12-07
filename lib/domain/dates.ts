@@ -62,19 +62,21 @@ export function isISODate(value: string): value is ISODate {
 export const dateInMonth = (month: MonthKey, day: number): ISODate =>
   `${month}-${pad(Math.min(day, daysInMonth(month)))}`;
 
-const addMonthsToDate = (iso: ISODate, n: number): ISODate =>
-  dateInMonth(addMonths(monthKey(iso), n), dayOfMonth(iso));
-
 /** Next date after `from` that falls on `day` of a month. */
 export function nextOccurrence(day: number, from: ISODate = today()): ISODate {
   const candidate = dateInMonth(monthKey(from), day);
   return candidate > from ? candidate : dateInMonth(addMonths(monthKey(from), 1), day);
 }
 
-export function nextDueDate(iso: ISODate, frequency: Frequency): ISODate {
+/**
+ * Due date after `iso`. Monthly and yearly items land on `dueDay`, the day they were
+ * set up for, clamped only in months that are too short: a bill due on the 31st is
+ * due on Feb 28 and back on Mar 31. Without `dueDay`, the day of `iso` is used.
+ */
+export function nextDueDate(iso: ISODate, frequency: Frequency, dueDay: number = dayOfMonth(iso)): ISODate {
   if (frequency === "weekly") return addDays(iso, 7);
-  if (frequency === "yearly") return addMonthsToDate(iso, 12);
-  return addMonthsToDate(iso, 1);
+  const day = Number.isInteger(dueDay) && dueDay >= 1 && dueDay <= 31 ? dueDay : dayOfMonth(iso);
+  return dateInMonth(addMonths(monthKey(iso), frequency === "yearly" ? 12 : 1), day);
 }
 
 export const daysBetween = (from: ISODate, to: ISODate): number =>
@@ -88,4 +90,30 @@ export function monthsBetween(from: ISODate, to: ISODate): number {
     (b.getMonth() - a.getMonth()) -
     (b.getDate() < a.getDate() ? 1 : 0)
   );
+}
+
+/**
+ * Sorted entries with one per month from the first entry through `until`. A missing
+ * month repeats the latest entry before it, since nothing changed in between.
+ * Entries after `until` are kept as they are.
+ */
+export function fillMonthGaps<T extends { month: MonthKey }>(entries: T[], until: MonthKey): T[] {
+  const sorted = [...entries].sort((a, b) => a.month.localeCompare(b.month));
+  const filled: T[] = [];
+  for (const entry of sorted) {
+    const last = filled.at(-1);
+    if (last) {
+      for (let month = addMonths(last.month, 1); month < entry.month; month = addMonths(month, 1)) {
+        filled.push({ ...last, month });
+      }
+    }
+    filled.push(entry);
+  }
+  const last = filled.at(-1);
+  if (last) {
+    for (let month = addMonths(last.month, 1); month <= until; month = addMonths(month, 1)) {
+      filled.push({ ...last, month });
+    }
+  }
+  return filled;
 }

@@ -105,12 +105,12 @@ export function TransactionsView() {
           value={filters.query}
           onChange={(e) => setFilter("query", e.target.value)}
         />
-        <Select className="w-full sm:w-auto" aria-label={text.filterType} value={filters.type} onChange={(e) => setFilter("type", e.target.value as Filters["type"])}>
+        <Select className="min-w-0 flex-[1_1_calc(50%-0.3125rem)] sm:w-auto sm:flex-none" aria-label={text.filterType} value={filters.type} onChange={(e) => setFilter("type", e.target.value as Filters["type"])}>
           <option value="all">{text.allTypes}</option>
           <option value="expense">{dict.common.expenses}</option>
           <option value="income">{dict.common.income}</option>
         </Select>
-        <Select className="w-full sm:w-auto" aria-label={text.filterCategory} value={filters.categoryId} onChange={(e) => setFilter("categoryId", e.target.value)}>
+        <Select className="min-w-0 flex-[1_1_calc(50%-0.3125rem)] sm:w-auto sm:flex-none" aria-label={text.filterCategory} value={filters.categoryId} onChange={(e) => setFilter("categoryId", e.target.value)}>
           <option value="all">{text.allCategories}</option>
           {data.categories.map((c) => (
             <option key={c.id} value={c.id}>
@@ -118,23 +118,23 @@ export function TransactionsView() {
             </option>
           ))}
         </Select>
-        <Button onClick={exportMonth} title={text.exportHint}>
+        <Button className="max-sm:basis-full" onClick={exportMonth} title={text.exportHint}>
           <Download size={16} aria-hidden />
           {text.export}
         </Button>
       </Card>
 
       <Card>
-        <div className="mb-2 grid grid-cols-2 gap-x-4 gap-y-1 text-sm text-muted sm:flex sm:flex-wrap sm:gap-x-5">
-          <span>{format.plural(text.count, list.length)}</span>
-          <span>
-            {text.in} <strong className="text-fg">{format.money(summary.income)}</strong>
+        <div className="mb-2 grid grid-cols-3 gap-x-3 gap-y-2 text-sm text-muted sm:flex sm:flex-wrap sm:gap-x-5">
+          <span className="col-span-3">{format.plural(text.count, list.length)}</span>
+          <span className="flex min-w-0 flex-col sm:block">
+            {text.in} <strong className="text-fg tabular-nums">{format.money(summary.income)}</strong>
           </span>
-          <span>
-            {text.out} <strong className="text-fg">{format.money(summary.expense)}</strong>
+          <span className="flex min-w-0 flex-col sm:block">
+            {text.out} <strong className="text-fg tabular-nums">{format.money(summary.expense)}</strong>
           </span>
-          <span>
-            {text.net} <strong className="text-fg">{format.money(summary.net)}</strong>
+          <span className="flex min-w-0 flex-col sm:block">
+            {text.net} <strong className="text-fg tabular-nums">{format.money(summary.net)}</strong>
           </span>
         </div>
 
@@ -142,7 +142,7 @@ export function TransactionsView() {
           <EmptyMonth month={month} transactions={data.transactions} onJump={goTo} filtered={transactionsInMonth(data, month).length > 0} />
         ) : (
           groupByDate(visible.items).map(([date, items]) => (
-            <div key={date} className="mt-3 first:mt-0">
+            <div key={date} className="-mx-2 mt-3 first:mt-0">
               <h3 className="p-2 text-xs font-semibold tracking-wide text-muted uppercase">
                 {format.date(date, { weekday: "long", day: "numeric", month: "long" })}
               </h3>
