@@ -1,5 +1,6 @@
 "use client";
 
+import { usePerson } from "@/components/layout/person-context";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { ConfirmButton } from "@/components/ui/dialog";
@@ -14,6 +15,7 @@ export function DataView() {
   const toast = useToast();
   const text = dict.data;
   const trialImport = useTrialImport();
+  const person = usePerson();
 
   const run = (action: () => void, message: string) => {
     action();
@@ -22,12 +24,16 @@ export function DataView() {
 
   return (
     <div className="flex max-w-xl flex-col gap-4">
-      <p className="text-sm text-muted">{text.description}</p>
+      <p className="text-sm text-muted">{person ? text.descriptionAccount : text.description}</p>
       {trialImport.available ? (
         <Card className="flex flex-col items-start gap-2">
           <h2 className="text-base font-semibold">{text.importTitle}</h2>
           <p className="text-sm text-muted">{text.importHint}</p>
-          <Button variant="primary" onClick={() => toast(trialImportMessage(trialImport.importTrial(), text))}>
+          <Button
+            variant="primary"
+            disabled={trialImport.busy}
+            onClick={async () => toast(trialImportMessage(await trialImport.importTrial(), text))}
+          >
             {text.importAction}
           </Button>
         </Card>

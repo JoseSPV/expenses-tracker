@@ -46,13 +46,15 @@ ALLOWED_GOOGLE_EMAILS=one@gmail.com,two@gmail.com
 
 The URL must be the hosted project (`https://…supabase.co`). Do not put the service-role key in this file or anywhere in the app. `ALLOWED_GOOGLE_EMAILS` is read only on the server. Do not prefix it with `NEXT_PUBLIC_` and do not commit the real addresses. An empty list lets nobody sign in. Without the two public values, the trial still runs and «Tus libros» says Google is not connected. The same private variable must be set in the Vercel project before the published site will accept a sign-in.
 
+A signed-in book is stored in Supabase ([ADR-0016](./docs/adr/0016-signed-in-book-in-supabase.md)). Apply the migrations in `supabase/migrations/` to the project before signing in: see [supabase/README.md](./supabase/README.md).
+
 | Script | Purpose |
 | --- | --- |
 | `npm run dev` | Development server (Turbopack) |
 | `npm run build` | Production build; also type-checks |
 | `npm run start` | Serve the production build |
 | `npm run lint` | ESLint |
-| `npm test` | Unit tests for movements, the session, and the public Supabase config |
+| `npm test` | Unit tests for movements, the session, the signed-in book sync, and the public Supabase config |
 
 ## Stack
 
@@ -76,7 +78,7 @@ app/auth/callback/       → exchanges the Google code for the session cookie
 proxy.ts                 → locale redirect, and session refresh on each request
 ```
 
-Dependencies flow one way: `app` → `features` → `components` / `lib`. `features/` does not import Supabase. Views read the trial with `useAppData()` and write it through `lib/store/actions.ts`. The theme uses its own browser key. Details in [ADR-0011](./docs/adr/0011-feature-modules-and-routes.md) and [ADR-0014](./docs/adr/0014-google-sign-in.md).
+Dependencies flow one way: `app` → `features` → `components` / `lib`. `features/` does not import Supabase. Views read the trial or the signed-in book with `useAppData()` and write through `lib/store/actions.ts`; for a signed-in book the store sends the changed rows to Supabase (`lib/books/cloud-book.ts`, `lib/books/cloud-server.ts`). The theme uses its own browser key. Details in [ADR-0011](./docs/adr/0011-feature-modules-and-routes.md) and [ADR-0014](./docs/adr/0014-google-sign-in.md).
 
 ## Internationalization
 

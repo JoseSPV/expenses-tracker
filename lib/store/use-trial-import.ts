@@ -1,6 +1,7 @@
 "use client";
 
 import { useMemo, useState } from "react";
+import type { CloudImportResult } from "@/lib/books/cloud-book";
 import { hasOwnData, isEmptyDocument } from "@/lib/books/trial-import";
 import { importTrial } from "./actions";
 import { dismissTrialImport, isTrialImportDismissed, readTrialDocument } from "./app-store";
@@ -10,6 +11,8 @@ import { useAppData } from "./use-app-data";
 export function useTrialImport() {
   const data = useAppData();
   const [dismissed, setDismissed] = useState(() => typeof window !== "undefined" && isTrialImportDismissed());
+  const [busy, setBusy] = useState(false);
+
   const available = useMemo(() => {
     if (!data || !isEmptyDocument(data)) return false;
     const trial = readTrialDocument();
@@ -21,5 +24,15 @@ export function useTrialImport() {
     setDismissed(true);
   };
 
-  return { available, dismissed, importTrial, dismiss };
+  /** Waits for the server. The control stays busy until it answers. */
+  const run = async (): Promise<CloudImportResult> => {
+    setBusy(true);
+    try {
+      return await importTrial();
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  return { available, dismissed, busy, importTrial: run, dismiss };
 }
