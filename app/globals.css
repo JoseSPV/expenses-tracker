@@ -105,3 +105,36 @@
     animation: none;
   }
 }
+
+/* Waits before showing, so a load that finishes at once never flashes a message. */
+@keyframes delayed-in {
+  0%,
+  60% {
+    opacity: 0;
+  }
+  100% {
+    opacity: 1;
+  }
+}
+
+@utility animate-delayed-in {
+  animation: delayed-in 1s ease both;
+}
+
+/* A bar that slides across while something is on its way. */
+@keyframes indeterminate {
+  from {
+    transform: translateX(-100%);
+  }
+  to {
+    transform: translateX(250%);
+  }
+}
+
+@utility animate-indeterminate {
+  animation: indeterminate 1.1s ease-in-out infinite;
+  @media (prefers-reduced-motion: reduce) {
+    animation: none;
+    transform: none;
+  }
+}
