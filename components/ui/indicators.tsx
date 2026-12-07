@@ -97,6 +97,8 @@ export function EmptyState({ children }: { children: ReactNode }) {
 }
 
 export interface LegendItem {
+  /** Distinct per item when labels can repeat. Defaults to the label. */
+  id?: string;
   label: string;
   color: string;
   value?: string;
@@ -107,7 +109,7 @@ export function Legend({ items, inline = false }: { items: LegendItem[]; inline?
   return (
     <ul className={cn("flex text-sm", inline ? "mt-3 flex-row flex-wrap gap-4" : "flex-col gap-2")}>
       {items.map((item) => (
-        <li key={item.label} className="flex items-center gap-2">
+        <li key={item.id ?? item.label} className="flex items-center gap-2">
           <ColorDot color={item.color} />
           <span className={cn("min-w-0 truncate", !inline && "flex-1")}>{item.label}</span>
           {item.value ? (

@@ -226,7 +226,7 @@ export const deleteAccount = (id: string) =>
 /** `oversold`: a sale would be left without shares. `conflict`: someone saved a newer version first. */
 export type InvestmentSaveResult = "saved" | "invalid" | "duplicate" | "oversold" | "conflict";
 
-export type InstrumentInput = Pick<Instrument, "ticker" | "name" | "currency">;
+export type InstrumentInput = Pick<Instrument, "ticker" | "name" | "alias" | "currency">;
 
 type DistributiveOmit<T, K extends PropertyKey> = T extends unknown ? Omit<T, K> : never;
 
@@ -250,19 +250,20 @@ export const saveInstrument = (input: InstrumentInput, id?: string, expectedVers
   investmentWrite((d) => {
     const ticker = tickerKey(input.ticker);
     const name = input.name.trim();
+    const alias = input.alias?.trim() || undefined;
     const currency = input.currency.trim().toUpperCase();
     if (!ticker || !name || !/^[A-Z]{3}$/.test(currency)) return "invalid";
     if (d.instruments.some((instrument) => instrument.id !== id && tickerKey(instrument.ticker) === ticker)) return "duplicate";
     if (!id) {
       const color = nextPaletteColor(d.instruments.map((instrument) => instrument.color));
-      d.instruments.push({ id: newId(), ticker, name, currency, color, version: 1 });
+      d.instruments.push({ id: newId(), ticker, name, alias, currency, color, version: 1 });
       return "saved";
     }
     const existing = d.instruments.find((instrument) => instrument.id === id);
     if (!existing) return "invalid";
     // The stored original amounts are in this currency; changing it would misread every one of them.
     const used = d.investmentTransactions.some((op) => op.instrumentId === id);
-    const result = saveVersioned(d.instruments, { ...existing, ticker, name, currency: used ? existing.currency : currency }, expectedVersion);
+    const result = saveVersioned(d.instruments, { ...existing, ticker, name, alias, currency: used ? existing.currency : currency }, expectedVersion);
     if (!result.ok) return "missing" in result ? "invalid" : "conflict";
     d.instruments = result.items;
     return "saved";
