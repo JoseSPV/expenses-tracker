@@ -21,6 +21,8 @@ export interface NavItem {
   icon: LucideIcon;
   /** Shows the month picker in the top bar. */
   usesMonth: boolean;
+  /** The sidebar's account card already links here on wide screens. */
+  desktopHidden?: boolean;
 }
 
 export const NAV_ITEMS: NavItem[] = [
@@ -37,7 +39,7 @@ export const NAV_ITEMS: NavItem[] = [
 
 /** Account tasks, kept out of the money sections. */
 export const ACCOUNT_ITEMS: NavItem[] = [
-  { segment: "profile", labelKey: "profile", icon: CircleUser, usesMonth: false },
+  { segment: "profile", labelKey: "profile", icon: CircleUser, usesMonth: false, desktopHidden: true },
   { segment: "data", labelKey: "data", icon: Database, usesMonth: false },
 ];
 

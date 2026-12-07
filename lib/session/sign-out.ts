@@ -13,5 +13,5 @@ export async function signOutOfGoogle(): Promise<{ ok: false }> {
   } catch {
     return { ok: false };
   }
-  redirect(`/${defaultLocale}`);
+  redirect(`/${defaultLocale}?auth=signed-out`);
 }
