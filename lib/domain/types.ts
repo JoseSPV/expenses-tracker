@@ -45,6 +45,11 @@ export interface RecurringItem {
   categoryId: string;
   frequency: Frequency;
   nextDate: ISODate;
+  /**
+   * Day of the month a monthly or yearly item is due on, kept so a bill on the 31st
+   * returns to the 31st after a short month. Missing on older data: the day of `nextDate`.
+   */
+  dueDay?: number;
 }
 
 export type AccountKind = "asset" | "liability";
