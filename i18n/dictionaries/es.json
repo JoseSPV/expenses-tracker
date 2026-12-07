@@ -101,6 +101,19 @@
     "deleteAccountBody": "Se borran tu nombre, tu email, los libros que creaste y tu acceso. Lo que apuntaste en libros de otras personas se queda, pero sin tu nombre.",
     "deleteAccountUnavailable": "No se ha podido borrar la cuenta. Inténtalo de nuevo."
   },
+  "cloud": {
+    "defaultBookName": "Mi libro",
+    "saving": "Guardando…",
+    "loadFailed": "No se han podido cargar tus datos.",
+    "retry": "Reintentar",
+    "conflict": "Alguien cambió esto antes que tú. Ya ves lo guardado; repite el cambio si hace falta.",
+    "notFound": "Ese dato ya no está. Ya ves lo guardado.",
+    "forbidden": "No puedes hacer eso en este libro.",
+    "invalid": "El dato no es válido y no se ha guardado.",
+    "needsSession": "Tu sesión ha caducado. Vuelve a entrar desde Perfil.",
+    "unavailable": "No hay conexión con el servidor. Lo último no se ha guardado.",
+    "notSaved": "No se ha podido guardar."
+  },
   "privacy": {
     "title": "Privacidad",
     "intro": "Qué guarda la app, dónde y cómo puedes llevarte tus datos o borrarlos.",
@@ -140,6 +153,7 @@
   "data": {
     "title": "Gestionar datos",
     "description": "Tus datos solo se guardan en este navegador.",
+    "descriptionAccount": "Tus datos se guardan en tu cuenta, en un servidor en la UE. Los ves en cualquier dispositivo en el que entres con Google.",
     "loadDemo": "Cargar datos de ejemplo",
     "loadDemoHint": "Cambia todo lo que tienes por un ejemplo de seis meses: movimientos, categorías, presupuestos, objetivos, recibos, cuentas e inversiones.",
     "loadDemoConfirm": "Sí, cambiar mis datos",
@@ -155,7 +169,8 @@
     "importLater": "Ahora no",
     "imported": "Datos importados",
     "importNotEmpty": "Tu cuenta ya tiene datos, así que no se ha importado nada.",
-    "importNothing": "En la prueba no hay datos tuyos que importar."
+    "importNothing": "En la prueba no hay datos tuyos que importar.",
+    "importFailed": "No se ha podido importar. Tu cuenta sigue como estaba."
   },
   "dashboard": {
     "income": "Ingresos",

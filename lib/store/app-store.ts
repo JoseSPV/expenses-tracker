@@ -1,3 +1,6 @@
+import { CloudBook, type CloudImportResult, type CloudState } from "@/lib/books/cloud-book";
+import { loadSignedInBook, saveSignedInChanges } from "@/lib/books/cloud-server";
+import { hasOwnData } from "@/lib/books/trial-import";
 import { canonicalizeDate } from "@/lib/domain/dates";
 import type { AppData } from "@/lib/domain/types";
 import type { SeedText } from "@/i18n/types";
@@ -11,14 +14,44 @@ const TRIAL_KEY = "expenses-tracker:data:v1";
 const listeners = new Set<() => void>();
 let data: AppData | null = null;
 let accountEmail: string | null = null;
+/** The signed-in book, stored in Supabase. Null without a session: the trial is then the visit. */
+let cloud: CloudBook | null = null;
+let cloudState: CloudState | null = null;
+/** Name of the book created on first sign-in. Set from the dictionary. */
+let defaultBookName = "Mi libro";
 
-/** Signed-in data uses its own key. Null keeps the trial key. */
-export function bindAccount(email: string | null): void {
+/**
+ * Null keeps the trial in this browser. An email opens that account's book in Supabase.
+ * Before the book moved to Supabase, signed-in data lived in this browser under its own key;
+ * the first visit uploads it into the empty book and keeps the local copy under another name.
+ */
+export function bindAccount(email: string | null, bookName?: string): void {
+  if (bookName) defaultBookName = bookName;
   if (typeof window === "undefined" || accountEmail === email) return;
   accountEmail = email;
   data = null;
+  cloud =
+    email === null
+      ? null
+      : new CloudBook(
+          { load: () => loadSignedInBook(defaultBookName), save: saveSignedInChanges },
+          () => {
+            cloudState = cloud?.state ?? null;
+            emit();
+          },
+          {
+            read: () => readKey(storageKey()),
+            uploaded: () => {
+              const raw = localStorage.getItem(storageKey());
+              if (raw !== null) localStorage.setItem(`${storageKey()}:uploaded-${Date.now()}`, raw);
+              localStorage.removeItem(storageKey());
+            },
+          },
+        );
+  cloudState = cloud?.state ?? null;
 }
 
+/** Key of the signed-in data this browser kept before the account was stored on the server. */
 function storageKey(): string {
   return accountEmail === null ? TRIAL_KEY : `expenses-tracker:account:v1:${accountEmail}`;
 }
@@ -48,13 +81,17 @@ function emit(): void {
 }
 
 function onStorage(event: StorageEvent): void {
-  if (event.key !== storageKey()) return;
+  if (cloud || event.key !== storageKey()) return;
   data = readKey(storageKey()) ?? data;
   emit();
 }
 
-/** Lazily loads the visit. The trial may seed demo data. A signed-in visit starts empty and never reads the trial. */
-export function getSnapshot(seed: SeedText): AppData {
+/**
+ * Lazily loads the visit. The trial may seed demo data. A signed-in visit reads its book from
+ * Supabase and is `null` until it arrives; it never reads the trial.
+ */
+export function getSnapshot(seed: SeedText): AppData | null {
+  if (cloud) return cloud.snapshot();
   if (!data) {
     const stored = readKey(storageKey());
     const trialSeed =
@@ -72,18 +109,38 @@ export function getSnapshot(seed: SeedText): AppData {
 /** Storage only exists in the browser; views render a placeholder until hydration. */
 export const getServerSnapshot = (): AppData | null => null;
 
+/** A signed-in book is read again when the tab comes back, so a partner's changes show up. */
+function onVisible(): void {
+  if (document.visibilityState === "visible") cloud?.refresh();
+}
+
 export function subscribe(listener: () => void): () => void {
-  if (listeners.size === 0) window.addEventListener("storage", onStorage);
+  if (listeners.size === 0) {
+    window.addEventListener("storage", onStorage);
+    document.addEventListener("visibilitychange", onVisible);
+  }
   listeners.add(listener);
   return () => {
     listeners.delete(listener);
-    if (listeners.size === 0) window.removeEventListener("storage", onStorage);
+    if (listeners.size === 0) {
+      window.removeEventListener("storage", onStorage);
+      document.removeEventListener("visibilitychange", onVisible);
+    }
   };
 }
 
-/** Current snapshot without loading or seeding. Writes read this so they see their own previous update. */
+/** Current snapshot without loading or seeding. */
 export function peekData(): AppData | null {
-  return data;
+  return cloud ? cloud.snapshot() : data;
+}
+
+/** Loading and saving state of the signed-in book. Null without a session. */
+export const getCloudState = (): CloudState | null => cloudState;
+export const getServerCloudState = (): CloudState | null => null;
+
+/** Reads the signed-in book again, after an error. */
+export function reloadCloud(): void {
+  void cloud?.load();
 }
 
 /**
@@ -91,6 +148,7 @@ export function peekData(): AppData | null {
  * Return `false` from the recipe to discard the copy (validation failed, nothing changed).
  */
 export function updateData(recipe: (draft: AppData) => boolean | void): boolean {
+  if (cloud) return cloud.update(recipe);
   if (!data) return false;
   const draft = structuredClone(data);
   if (recipe(draft) === false) return false;
@@ -113,7 +171,16 @@ export function dismissTrialImport(): void {
   if (accountEmail !== null) localStorage.setItem(dismissKey(), "1");
 }
 
+/** Copies the trial into the signed-in book, only while that book is empty. */
+export function importTrialIntoAccount(): Promise<CloudImportResult> {
+  return cloud ? cloud.importDocument(readKey(TRIAL_KEY), hasOwnData) : Promise.resolve("failed");
+}
+
 export function replaceData(next: AppData): void {
+  if (cloud) {
+    cloud.update((draft) => void Object.assign(draft, structuredClone(next)));
+    return;
+  }
   data = next;
   persist();
   emit();

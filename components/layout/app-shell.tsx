@@ -13,6 +13,7 @@ import { shellTitle } from "@/lib/session/shell-content";
 import type { Person } from "@/lib/session/placeholders";
 import { bindAccount } from "@/lib/store/app-store";
 import { cn } from "@/lib/utils";
+import { CloudStatus } from "./cloud-status";
 import { MonthProvider, useMonth } from "./month-context";
 import { HeaderAccount, SidebarAccount } from "./account-badge";
 import { AuthReturnToast } from "./auth-return-toast";
@@ -124,7 +125,7 @@ export function AppShell({ children, person, notice }: { children: ReactNode; pe
   const pathname = usePathname();
   const active = activeNavItem(pathname, locale);
   const account = homeScreen({ signedIn: person !== null }) === "account";
-  bindAccount(account ? person?.email || "signed-in" : null);
+  bindAccount(account ? person?.email || "signed-in" : null, dict.cloud.defaultBookName);
   const privacy = pathname === hrefFor(locale, "privacy");
   const title = shellTitle({
     privacy,
@@ -171,7 +172,12 @@ export function AppShell({ children, person, notice }: { children: ReactNode; pe
               </div>
             </header>
             <main className="max-w-7xl px-4 pt-6 pb-[calc(6.5rem+env(safe-area-inset-bottom))] md:px-8 md:pb-12">
-              {account ? notice : null}
+              {account ? (
+                <>
+                  <CloudStatus />
+                  {notice}
+                </>
+              ) : null}
               {children}
             </main>
           </div>

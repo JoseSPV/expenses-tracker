@@ -10,7 +10,7 @@ import { trialImportMessage } from "./trial-import-message";
 export function TrialImportNotice() {
   const { dict } = useI18n();
   const toast = useToast();
-  const { available, dismissed, importTrial, dismiss } = useTrialImport();
+  const { available, dismissed, busy, importTrial, dismiss } = useTrialImport();
   const text = dict.data;
 
   if (!available || dismissed) return null;
@@ -27,10 +27,10 @@ export function TrialImportNotice() {
         <p className="text-sm text-muted">{text.importNotice}</p>
       </div>
       <div className="flex shrink-0 gap-2">
-        <Button variant="ghost" onClick={dismiss}>
+        <Button variant="ghost" onClick={dismiss} disabled={busy}>
           {text.importLater}
         </Button>
-        <Button variant="primary" onClick={() => toast(trialImportMessage(importTrial(), text))}>
+        <Button variant="primary" disabled={busy} onClick={async () => toast(trialImportMessage(await importTrial(), text))}>
           {text.importAction}
         </Button>
       </div>
