@@ -7,6 +7,7 @@ import { ColorDot, Kpi, KpiGrid, Legend } from "@/components/ui/indicators";
 import { useI18n } from "@/i18n/i18n-provider";
 import { today } from "@/lib/domain/dates";
 import { portfolioSummary, valueForTotals, yearSummary, type Position } from "@/lib/domain/portfolio";
+import { instrumentLabel } from "@/lib/domain/text";
 import type { AppData } from "@/lib/domain/types";
 import { cn } from "@/lib/utils";
 
@@ -143,7 +144,8 @@ export function PortfolioPanel({ data }: { data: AppData }) {
               label={text.value}
               value={format.compactMoney(summary.valueEur)}
               segments={summary.open.map((position) => ({
-                label: position.instrument.ticker,
+                id: position.instrument.id,
+                label: instrumentLabel(position.instrument),
                 value: valueForTotals(position),
                 color: position.instrument.color,
               }))}
@@ -151,7 +153,8 @@ export function PortfolioPanel({ data }: { data: AppData }) {
             <div className="mt-4">
               <Legend
                 items={summary.open.map((position) => ({
-                  label: position.instrument.ticker,
+                  id: position.instrument.id,
+                  label: instrumentLabel(position.instrument),
                   color: position.instrument.color,
                   value: format.percent(valueForTotals(position) / summary.valueEur),
                 }))}

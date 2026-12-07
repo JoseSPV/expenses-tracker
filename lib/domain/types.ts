@@ -77,6 +77,8 @@ export interface Instrument {
   id: string;
   ticker: string;
   name: string;
+  /** Optional short name the user picks for charts. */
+  alias?: string;
   currency: CurrencyCode;
   color: string;
   /** Entered by hand. Missing means the position has no market value. */
