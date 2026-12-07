@@ -9,7 +9,7 @@ import { Card, CardHeader } from "@/components/ui/card";
 import { EmptyState, Kpi, KpiGrid } from "@/components/ui/indicators";
 import { ViewSkeleton } from "@/components/ui/view-skeleton";
 import { useI18n } from "@/i18n/i18n-provider";
-import { currentMonth } from "@/lib/domain/dates";
+import { currentMonth, fillMonthGaps } from "@/lib/domain/dates";
 import { netWorthTotals, portfolioValue } from "@/lib/domain/selectors";
 import { sum } from "@/lib/domain/sum";
 import type { Account, AccountKind, AppData } from "@/lib/domain/types";
@@ -18,13 +18,14 @@ import { AccountFormDialog } from "./account-form-dialog";
 
 type Editing = { account?: Account; kind: AccountKind } | null;
 
-/** Stored history with the current month replaced by live totals. */
+/**
+ * Stored history with the current month replaced by live totals. A month is only stored
+ * when something is edited, so a month without one carries the totals before it.
+ */
 function historyWithCurrent(data: AppData, portfolio: number) {
   const month = currentMonth();
   const { assets, liabilities } = netWorthTotals(data.accounts, portfolio);
-  return [...data.netWorthHistory.filter((s) => s.month !== month), { month, assets, liabilities }].sort((a, b) =>
-    a.month.localeCompare(b.month),
-  );
+  return fillMonthGaps([...data.netWorthHistory.filter((s) => s.month !== month), { month, assets, liabilities }], month);
 }
 
 function PortfolioRow({ value }: { value: number }) {
