@@ -88,7 +88,7 @@ export function BillsView() {
                         {format.money(item.amount)}
                       </span>
                     </div>
-                    <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-sm text-muted">
+                    <div className="flex flex-wrap items-center gap-x-3 gap-y-1 pl-5 text-sm text-muted">
                       <span>{text.frequencies[item.frequency]}</span>
                       <span>
                         {text.perMonth} {format.money(toMonthly(item.amount, item.frequency))}
@@ -96,7 +96,7 @@ export function BillsView() {
                       <span>{format.date(item.nextDate)}</span>
                       <DueBadge date={item.nextDate} />
                     </div>
-                    <div className="flex flex-wrap gap-2">
+                    <div className="flex flex-wrap gap-2 pl-5">
                       <Button size="sm" data-tour={items.indexOf(item) === 0 ? "bill-paid" : undefined} onClick={() => logPayment(item)}>
                         {income ? text.markReceived : text.markPaid}
                       </Button>

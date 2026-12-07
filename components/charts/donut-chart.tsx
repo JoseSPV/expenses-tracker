@@ -3,6 +3,8 @@
 import { useI18n } from "@/i18n/i18n-provider";
 
 export interface DonutSegment {
+  /** Distinct per segment when labels can repeat. Defaults to the label. */
+  id?: string;
   label: string;
   value: number;
   color: string;
@@ -39,7 +41,7 @@ export function DonutChart({
           const length = offsets[i + 1] - offsets[i];
           return (
             <circle
-              key={s.label}
+              key={s.id ?? s.label}
               cx={center}
               cy={center}
               r={radius}

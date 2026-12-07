@@ -9,7 +9,7 @@ import { Card, CardHeader } from "@/components/ui/card";
 import { EmptyState, Kpi, KpiGrid } from "@/components/ui/indicators";
 import { ViewSkeleton } from "@/components/ui/view-skeleton";
 import { useI18n } from "@/i18n/i18n-provider";
-import { currentMonth } from "@/lib/domain/dates";
+import { currentMonth, fillMonthGaps } from "@/lib/domain/dates";
 import { netWorthTotals, portfolioValue } from "@/lib/domain/selectors";
 import { sum } from "@/lib/domain/sum";
 import type { Account, AccountKind, AppData } from "@/lib/domain/types";
@@ -18,19 +18,20 @@ import { AccountFormDialog } from "./account-form-dialog";
 
 type Editing = { account?: Account; kind: AccountKind } | null;
 
-/** Stored history with the current month replaced by live totals. */
+/**
+ * Stored history with the current month replaced by live totals. A month is only stored
+ * when something is edited, so a month without one carries the totals before it.
+ */
 function historyWithCurrent(data: AppData, portfolio: number) {
   const month = currentMonth();
   const { assets, liabilities } = netWorthTotals(data.accounts, portfolio);
-  return [...data.netWorthHistory.filter((s) => s.month !== month), { month, assets, liabilities }].sort((a, b) =>
-    a.month.localeCompare(b.month),
-  );
+  return fillMonthGaps([...data.netWorthHistory.filter((s) => s.month !== month), { month, assets, liabilities }], month);
 }
 
 function PortfolioRow({ value }: { value: number }) {
   const { dict, format, locale } = useI18n();
   return (
-    <Link href={`/${locale}/investments`} className="flex w-full items-center gap-3 rounded-[10px] px-2 py-2.5 hover:bg-surface-2">
+    <Link href={`/${locale}/investments`} className="-mx-2 flex items-center gap-3 rounded-[10px] px-2 py-2.5 hover:bg-surface-2">
       <span className="flex min-w-0 flex-1 flex-col">
         <strong className="truncate font-semibold">{dict.netWorth.portfolio}</strong>
         <small className="text-[13px] text-muted">{dict.netWorth.portfolioHint}</small>
@@ -77,7 +78,7 @@ function AccountList({
             key={account.id}
             type="button"
             onClick={() => onEdit(account)}
-            className="flex w-full cursor-pointer items-center gap-3 rounded-[10px] px-2 py-2.5 text-left hover:bg-surface-2"
+            className="-mx-2 flex w-[calc(100%+1rem)] cursor-pointer items-center gap-3 rounded-[10px] px-2 py-2.5 text-left hover:bg-surface-2"
           >
             <strong className="flex-1 truncate font-semibold">{account.name}</strong>
             <span className="font-semibold tabular-nums">{format.money(account.balance)}</span>

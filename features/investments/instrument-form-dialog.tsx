@@ -31,12 +31,13 @@ function InstrumentForm({ instrument, operationCount = 0, onClose, onDeleted }: 
   const text = dict.investments;
   const [ticker, setTicker] = useState(instrument?.ticker ?? "");
   const [name, setName] = useState(instrument?.name ?? "");
+  const [alias, setAlias] = useState(instrument?.alias ?? "");
   const [currency, setCurrency] = useState(instrument?.currency ?? "EUR");
   const currencyLocked = Boolean(instrument) && operationCount > 0;
   const ready = ticker.trim() !== "" && name.trim() !== "" && /^[A-Za-z]{3}$/.test(currency.trim());
 
   const submit = () => {
-    const result = saveInstrument({ ticker, name, currency }, instrument?.id, instrument?.version ?? 1);
+    const result = saveInstrument({ ticker, name, alias, currency }, instrument?.id, instrument?.version ?? 1);
     const failure = failureMessage(result, dict);
     if (failure) {
       toast(failure);
@@ -69,6 +70,9 @@ function InstrumentForm({ instrument, operationCount = 0, onClose, onDeleted }: 
       </Field>
       <Field label={dict.common.name}>
         <Input required placeholder={text.instrumentNamePlaceholder} value={name} onChange={(e) => setName(e.target.value)} />
+      </Field>
+      <Field label={text.alias} hint={text.aliasHint}>
+        <Input placeholder={text.aliasPlaceholder} value={alias} onChange={(e) => setAlias(e.target.value)} />
       </Field>
       <Field label={text.currency} hint={currencyLocked ? undefined : text.currencyHint}>
         <Input

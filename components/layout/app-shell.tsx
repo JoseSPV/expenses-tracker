@@ -154,7 +154,7 @@ export function AppShell({ children, person, notice }: { children: ReactNode; pe
           <Sidebar activeSegment={active?.segment} person={person} />
           <div className="min-w-0">
             <header className="sticky top-0 z-10 flex flex-wrap items-center gap-4 border-b bg-bg/85 px-4 py-3 backdrop-blur-md md:px-8">
-              <h1 ref={headingRef} tabIndex={-1} className="min-w-0 flex-1 truncate text-xl font-bold sm:text-[22px]">
+              <h1 ref={headingRef} tabIndex={-1} className="min-w-0 flex-1 truncate text-xl font-bold outline-none sm:text-[22px]">
                 {title}
               </h1>
               {active?.usesMonth ? <MonthPicker /> : null}
