@@ -37,7 +37,7 @@ function CategoryList({ data, type, onEdit }: { data: AppData; type: CategoryTyp
   if (categories.length === 0) return <EmptyState>{text.empty}</EmptyState>;
 
   return (
-    <ul className="flex flex-col">
+    <ul className="-mx-2 flex flex-col">
       {categories.map((category) => {
         const budget = data.budgets[category.id];
         return (
@@ -45,7 +45,7 @@ function CategoryList({ data, type, onEdit }: { data: AppData; type: CategoryTyp
             <button
               type="button"
               onClick={() => onEdit(category)}
-              className="flex w-full cursor-pointer flex-col gap-2 rounded-[10px] px-2 py-2.5 text-left hover:bg-surface-2 sm:flex-row sm:items-center sm:gap-3"
+              className="flex w-full cursor-pointer items-center gap-3 rounded-[10px] px-2 py-2.5 text-left hover:bg-surface-2"
             >
               <span className="flex min-w-0 flex-1 items-center gap-3">
                 <ColorDot color={category.color} className="size-3" />
@@ -54,7 +54,7 @@ function CategoryList({ data, type, onEdit }: { data: AppData; type: CategoryTyp
                   <small className="text-[13px] text-muted">{usageLabel(data, category.id, month, text, format)}</small>
                 </span>
               </span>
-              {budget ? <Badge>{format.message(text.budget, { amount: format.money(budget) })}</Badge> : null}
+              {budget ? <Badge className="shrink-0">{format.message(text.budget, { amount: format.money(budget) })}</Badge> : null}
             </button>
           </li>
         );

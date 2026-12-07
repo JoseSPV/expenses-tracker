@@ -21,16 +21,16 @@ export function Kpi({
   tone?: keyof typeof KPI_TONES;
 }) {
   return (
-    <Card className="flex flex-col gap-1">
+    <Card className="flex flex-col gap-1 p-4 sm:p-5">
       <span className="text-[13px] font-medium text-muted">{label}</span>
-      <strong className={cn("text-2xl font-bold tracking-tight tabular-nums", KPI_TONES[tone])}>{value}</strong>
+      <strong className={cn("text-xl font-bold sm:text-2xl tracking-tight tabular-nums", KPI_TONES[tone])}>{value}</strong>
       {hint ? <span className="text-xs text-muted">{hint}</span> : null}
     </Card>
   );
 }
 
 export function KpiGrid({ children }: { children: ReactNode }) {
-  return <div className="grid grid-cols-[repeat(auto-fit,minmax(190px,1fr))] gap-4">{children}</div>;
+  return <div className="grid grid-cols-2 gap-3 sm:grid-cols-[repeat(auto-fit,minmax(190px,1fr))] sm:gap-4 [&>*:last-child:nth-child(odd)]:col-span-2 sm:[&>*:last-child:nth-child(odd)]:col-span-1">{children}</div>;
 }
 
 const STATUS_COLOR: Record<BudgetStatus, string> = {
@@ -84,9 +84,17 @@ const BADGE_TONES = {
   danger: "bg-danger/15 text-danger",
 } as const;
 
-export function Badge({ tone = "neutral", children }: { tone?: keyof typeof BADGE_TONES; children: ReactNode }) {
+export function Badge({
+  tone = "neutral",
+  className,
+  children,
+}: {
+  tone?: keyof typeof BADGE_TONES;
+  className?: string;
+  children: ReactNode;
+}) {
   return (
-    <span className={cn("inline-block rounded-full px-2 py-0.5 text-xs font-semibold", BADGE_TONES[tone])}>
+    <span className={cn("inline-block rounded-full px-2 py-0.5 text-xs font-semibold", BADGE_TONES[tone], className)}>
       {children}
     </span>
   );
