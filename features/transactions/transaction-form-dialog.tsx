@@ -1,19 +1,18 @@
 "use client";
 
 import { useState } from "react";
-import Link from "next/link";
 import { useMonth } from "@/components/layout/month-context";
-import { hrefFor } from "@/components/layout/navigation";
 import { Dialog, DialogForm } from "@/components/ui/dialog";
 import { Progress } from "@/components/ui/indicators";
 import { Field, Input } from "@/components/ui/input";
 import { useToast } from "@/components/ui/toast";
 import { CategorySelect } from "@/features/categories/category-select";
+import { InlineCategoryForm } from "@/features/categories/inline-category-form";
 import { useI18n } from "@/i18n/i18n-provider";
 import { budgetStatus } from "@/lib/domain/budgets";
 import { dateInMonth, dayOfMonth, monthKey, today } from "@/lib/domain/dates";
 import { parseMoney } from "@/lib/domain/money";
-import { spendingByCategory } from "@/lib/domain/selectors";
+import { findCategory, sortedCategories, spendingByCategory } from "@/lib/domain/selectors";
 import type { AppData, Transaction } from "@/lib/domain/types";
 import { deleteTransaction, saveTransaction } from "@/lib/store/actions";
 import { useAppData } from "@/lib/store/use-app-data";
@@ -50,14 +49,17 @@ function BudgetHint({ data, categoryId, date, pending }: { data: AppData; catego
 }
 
 function TransactionForm({ data, transaction, onClose }: { data: AppData; transaction?: Transaction; onClose: () => void }) {
-  const { dict, locale } = useI18n();
+  const { dict } = useI18n();
   const { month, goTo } = useMonth();
   const toast = useToast();
   const text = dict.transactions;
   const [amount, setAmount] = useState(transaction ? String(transaction.amount) : "");
-  const [categoryId, setCategoryId] = useState(
-    transaction?.categoryId ?? data.categories.find((c) => c.type === "expense")?.id ?? data.categories[0]?.id ?? "",
-  );
+  const [categoryId, setCategoryId] = useState(() => {
+    const sorted = sortedCategories(data);
+    return transaction?.categoryId ?? sorted.find((c) => c.type === "expense")?.id ?? sorted[0]?.id ?? "";
+  });
+  const [creatingCategory, setCreatingCategory] = useState(false);
+  const showCategoryForm = creatingCategory || data.categories.length === 0;
   const [date, setDate] = useState(transaction?.date ?? (month ? dateInMonth(month, dayOfMonth(today())) : today()));
   const [note, setNote] = useState(transaction?.note ?? "");
   const parsed = parseMoney(amount);
@@ -90,7 +92,7 @@ function TransactionForm({ data, transaction, onClose }: { data: AppData; transa
       onSubmit={submit}
       onCancel={onClose}
       onDelete={remove}
-      submitDisabled={!categoryId || parsed === null || parsed <= 0}
+      submitDisabled={showCategoryForm || !categoryId || parsed === null || parsed <= 0}
     >
       <div data-tour="movement-amount">
         <Field label={dict.common.amount}>
@@ -98,19 +100,23 @@ function TransactionForm({ data, transaction, onClose }: { data: AppData; transa
         </Field>
       </div>
       <div data-tour="movement-category">
-        <Field label={dict.common.category}>
-          <CategorySelect data={data} value={categoryId} onChange={setCategoryId} required />
-        </Field>
+        {showCategoryForm ? (
+          <InlineCategoryForm
+            data={data}
+            defaultType={findCategory(data, categoryId)?.type ?? "expense"}
+            onCreated={(id) => {
+              setCategoryId(id);
+              setCreatingCategory(false);
+            }}
+            onCancel={data.categories.length > 0 ? () => setCreatingCategory(false) : undefined}
+          />
+        ) : (
+          <Field label={dict.common.category}>
+            <CategorySelect data={data} value={categoryId} onChange={setCategoryId} onCreate={() => setCreatingCategory(true)} required />
+          </Field>
+        )}
       </div>
-      {data.categories.length === 0 ? (
-        <p className="-mt-2 text-[13px] text-muted">
-          {text.needCategory}{" "}
-          <Link href={hrefFor(locale, "categories")} className="font-semibold text-primary hover:underline" onClick={onClose}>
-            {dict.nav.categories}
-          </Link>
-        </p>
-      ) : null}
-      <BudgetHint data={data} categoryId={categoryId} date={date} pending={pending} />
+      {showCategoryForm ? null : <BudgetHint data={data} categoryId={categoryId} date={date} pending={pending} />}
       <div data-tour="movement-date">
         <Field label={text.date}>
           <Input type="date" required value={date} onChange={(e) => setDate(e.target.value)} />

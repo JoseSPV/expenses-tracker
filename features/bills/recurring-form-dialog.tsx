@@ -5,9 +5,11 @@ import { Dialog, DialogForm } from "@/components/ui/dialog";
 import { Field, Input, Select } from "@/components/ui/input";
 import { useToast } from "@/components/ui/toast";
 import { CategorySelect } from "@/features/categories/category-select";
+import { InlineCategoryForm } from "@/features/categories/inline-category-form";
 import { useI18n } from "@/i18n/i18n-provider";
 import { today } from "@/lib/domain/dates";
 import { parseMoney } from "@/lib/domain/money";
+import { categoriesOfType, findCategory } from "@/lib/domain/selectors";
 import type { AppData, Frequency, RecurringItem } from "@/lib/domain/types";
 import { deleteRecurring, saveRecurring } from "@/lib/store/actions";
 import { useAppData } from "@/lib/store/use-app-data";
@@ -30,7 +32,9 @@ function RecurringForm({ data, item, onClose }: { data: AppData; item?: Recurrin
   const [name, setName] = useState(item?.name ?? "");
   const [amount, setAmount] = useState(item ? String(item.amount) : "");
   const [frequency, setFrequency] = useState<Frequency>(item?.frequency ?? "monthly");
-  const [categoryId, setCategoryId] = useState(item?.categoryId ?? data.categories.find((c) => c.type === "expense")?.id ?? "");
+  const [categoryId, setCategoryId] = useState(() => item?.categoryId ?? categoriesOfType(data, "expense")[0]?.id ?? "");
+  const [creatingCategory, setCreatingCategory] = useState(false);
+  const showCategoryForm = creatingCategory || data.categories.length === 0;
   const [nextDate, setNextDate] = useState(item?.nextDate ?? today());
   const parsed = parseMoney(amount);
 
@@ -48,7 +52,7 @@ function RecurringForm({ data, item, onClose }: { data: AppData; item?: Recurrin
       submitLabel={item ? dict.common.saveChanges : dict.common.save}
       onSubmit={submit}
       onCancel={onClose}
-      submitDisabled={!name.trim() || !categoryId || parsed === null || parsed <= 0}
+      submitDisabled={showCategoryForm || !name.trim() || !categoryId || parsed === null || parsed <= 0}
       onDelete={
         item
           ? () => {
@@ -73,9 +77,21 @@ function RecurringForm({ data, item, onClose }: { data: AppData; item?: Recurrin
           ))}
         </Select>
       </Field>
-      <Field label={dict.common.category}>
-        <CategorySelect data={data} value={categoryId} onChange={setCategoryId} required />
-      </Field>
+      {showCategoryForm ? (
+        <InlineCategoryForm
+          data={data}
+          defaultType={findCategory(data, categoryId)?.type ?? "expense"}
+          onCreated={(id) => {
+            setCategoryId(id);
+            setCreatingCategory(false);
+          }}
+          onCancel={data.categories.length > 0 ? () => setCreatingCategory(false) : undefined}
+        />
+      ) : (
+        <Field label={dict.common.category}>
+          <CategorySelect data={data} value={categoryId} onChange={setCategoryId} onCreate={() => setCreatingCategory(true)} required />
+        </Field>
+      )}
       <Field label={text.nextDueLabel}>
         <Input type="date" required value={nextDate} onChange={(e) => setNextDate(e.target.value)} />
       </Field>

@@ -78,17 +78,26 @@ export const clearAllData = () => replaceData(emptyAppData());
 
 export type CategoryInput = Omit<Category, "id">;
 
-export const saveCategory = (input: CategoryInput, id?: string): boolean =>
-  updateData((d) => {
-    const name = input.name.trim();
-    if (!name || isNameTaken(d.categories, name, id)) return false;
-    const existing = id ? d.categories.find((category) => category.id === id) : undefined;
-    const usage = existing ? categoryUsage(d, existing.id) : null;
-    // Changing type would silently flip its transactions between income and expense.
-    const type = existing && usage && usage.transactions + usage.recurring > 0 ? existing.type : input.type;
-    upsert(d.categories, { ...input, name, type }, id);
-    if (existing && type === "income") delete d.budgets[existing.id];
-  });
+function applyCategory(d: AppData, input: CategoryInput, id: string | undefined, newCategoryId: string): boolean | void {
+  const name = input.name.trim();
+  if (!name || isNameTaken(d.categories, name, id)) return false;
+  const existing = id ? d.categories.find((category) => category.id === id) : undefined;
+  if (id && !existing) return false;
+  const usage = existing ? categoryUsage(d, existing.id) : null;
+  // Changing type would silently flip its transactions between income and expense.
+  const type = existing && usage && usage.transactions + usage.recurring > 0 ? existing.type : input.type;
+  if (existing) Object.assign(existing, { ...input, name, type });
+  else d.categories.push({ ...input, id: newCategoryId, name, type });
+  if (existing && type === "income") delete d.budgets[existing.id];
+}
+
+export const saveCategory = (input: CategoryInput, id?: string): boolean => updateData((d) => applyCategory(d, input, id, newId()));
+
+/** Adds a category and returns its id, so a form can select it straight away. Null when the name is empty or taken. */
+export function createCategory(input: CategoryInput): string | null {
+  const id = newId();
+  return updateData((d) => applyCategory(d, input, undefined, id)) ? id : null;
+}
 
 /** Moves transactions and recurring items to `reassignTo` before removing the category. */
 export const deleteCategory = (id: string, reassignTo?: string) =>
