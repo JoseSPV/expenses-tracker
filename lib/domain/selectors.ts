@@ -1,6 +1,7 @@
 import { addDays, addMonths, currentMonth, today } from "./dates";
 import { portfolioSummary } from "./portfolio";
 import { sum } from "./sum";
+import { byName } from "./text";
 import type { Account, AppData, Category, CategoryType, MonthKey, RecurringItem, Transaction } from "./types";
 
 const UNCATEGORIZED_COLOR = "#94a3b8";
@@ -26,8 +27,21 @@ export const categoryOrPlaceholder = (data: AppData, id: string, placeholderName
 export const typeOf = (data: AppData, item: Pick<Transaction | RecurringItem, "categoryId">): CategoryType =>
   findCategory(data, item.categoryId)?.type ?? "expense";
 
+const sortedCache = new WeakMap<Category[], Category[]>();
+
+/** Every category in alphabetical order: the order any list or picker shows them in. */
+export function sortedCategories(data: AppData): Category[] {
+  let sorted = sortedCache.get(data.categories);
+  if (!sorted) {
+    sorted = byName(data.categories);
+    sortedCache.set(data.categories, sorted);
+  }
+  return sorted;
+}
+
+/** Categories of one type, in alphabetical order. */
 export const categoriesOfType = (data: AppData, type: CategoryType): Category[] =>
-  data.categories.filter((c) => c.type === type);
+  sortedCategories(data).filter((c) => c.type === type);
 
 export const transactionsInMonth = (data: AppData, month: MonthKey): Transaction[] =>
   data.transactions.filter((t) => t.date.startsWith(month));

@@ -12,7 +12,7 @@ import { useI18n } from "@/i18n/i18n-provider";
 import { formattingLocale } from "@/i18n/config";
 import { listMonthTransactions } from "@/lib/books/transactions";
 import { buildMonthSummaryCsv, downloadCsv } from "@/lib/export-month-csv";
-import { categoryOrPlaceholder, spendingByCategory, totals, transactionsInMonth, typeOf } from "@/lib/domain/selectors";
+import { categoryOrPlaceholder, sortedCategories, spendingByCategory, totals, transactionsInMonth, typeOf } from "@/lib/domain/selectors";
 import { fold } from "@/lib/domain/text";
 import type { AppData, CategoryType, MonthKey, Transaction } from "@/lib/domain/types";
 import { useAppData } from "@/lib/store/use-app-data";
@@ -112,7 +112,7 @@ export function TransactionsView() {
         </Select>
         <Select className="min-w-0 flex-[1_1_calc(50%-0.3125rem)] sm:w-auto sm:flex-none" aria-label={text.filterCategory} value={filters.categoryId} onChange={(e) => setFilter("categoryId", e.target.value)}>
           <option value="all">{text.allCategories}</option>
-          {data.categories.map((c) => (
+          {sortedCategories(data).map((c) => (
             <option key={c.id} value={c.id}>
               {c.name}
             </option>
