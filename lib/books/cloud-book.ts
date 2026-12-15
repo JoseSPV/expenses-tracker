@@ -295,7 +295,8 @@ export type LoadResult = { ok: true; bookId: string; rows: BookRows } | { ok: fa
 export type SaveResult = { ok: true } | { ok: false; reason: CloudProblem };
 
 export interface CloudTransport {
-  load(): Promise<LoadResult>;
+  /** Opens `bookId` when the account is still a member of it, otherwise the book the server picks. */
+  load(bookId?: string): Promise<LoadResult>;
   save(bookId: string, changes: Change[], requireEmpty: boolean): Promise<SaveResult>;
 }
 
@@ -313,6 +314,8 @@ export interface CloudState {
   /** The last thing that went wrong, for the person to see. `problemId` changes each time. */
   problem: CloudProblem | null;
   problemId: number;
+  /** The book on screen. Empty until the first read. */
+  bookId: string;
 }
 
 export type CloudImportResult = "imported" | "notEmpty" | "nothing" | "failed";
@@ -331,16 +334,27 @@ export class CloudBook {
   private generation = 0;
   private loading: Promise<void> | null = null;
   private lastLoad = 0;
-  state: CloudState = { phase: "idle", saving: false, problem: null, problemId: 0 };
+  state: CloudState = { phase: "idle", saving: false, problem: null, problemId: 0, bookId: "" };
 
   private readonly transport: CloudTransport;
   private readonly onChange: () => void;
   private readonly local?: LocalAccountDocument;
 
-  constructor(transport: CloudTransport, onChange: () => void, local?: LocalAccountDocument) {
+  constructor(transport: CloudTransport, onChange: () => void, local?: LocalAccountDocument, bookId = "") {
     this.transport = transport;
     this.onChange = onChange;
     this.local = local;
+    this.bookId = bookId;
+  }
+
+  /** The book on screen, or the one asked for until it loads. Empty before the first read. */
+  get currentBookId(): string {
+    return this.bookId;
+  }
+
+  /** Resolves once every save already queued has been answered. */
+  settled(): Promise<void> {
+    return this.queue;
   }
 
   /** The book the screens show, or `null` until it has loaded. */
@@ -379,7 +393,7 @@ export class CloudBook {
     if (!hadData) this.setState({ phase: "loading" });
     this.loading = (async () => {
       try {
-        const result: LoadResult = await this.transport.load().catch(() => ({ ok: false, reason: "unavailable" }) as const);
+        const result: LoadResult = await this.transport.load(this.bookId || undefined).catch(() => ({ ok: false, reason: "unavailable" }) as const);
         if (!result.ok) {
           if (hadData) this.report(result.reason);
           else this.setState({ phase: "error", problem: result.reason, problemId: this.state.problemId + 1 });
@@ -392,7 +406,7 @@ export class CloudBook {
         if (await this.uploadLocalDocument(data)) return;
         this.accept(data, versions);
         this.lastLoad = Date.now();
-        this.setState({ phase: "ready" });
+        this.setState({ phase: "ready", bookId: this.bookId });
       } finally {
         this.loading = null;
       }

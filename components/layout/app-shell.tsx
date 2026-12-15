@@ -5,6 +5,8 @@ import { usePathname } from "next/navigation";
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import { ChevronLeft, ChevronRight, Plus, SunMoon } from "lucide-react";
 import { Button } from "@/components/ui/button";
+import { BookSwitcher } from "@/features/books/book-switcher";
+import { InvitesNotice } from "@/features/books/invites-notice";
 import { TransactionFormDialog } from "@/features/transactions/transaction-form-dialog";
 import { HelpTour } from "@/features/tour/help-tour";
 import { useI18n } from "@/i18n/i18n-provider";
@@ -62,7 +64,7 @@ function NavLinks({ items, activeSegment }: { items: NavItem[]; activeSegment?: 
   });
 }
 
-function Sidebar({ activeSegment, person }: { activeSegment?: string; person: Person | null }) {
+function Sidebar({ activeSegment, person, signedIn }: { activeSegment?: string; person: Person | null; signedIn: boolean }) {
   const { locale, dict } = useI18n();
   const navRef = useRef<HTMLDivElement>(null);
 
@@ -97,7 +99,10 @@ function Sidebar({ activeSegment, person }: { activeSegment?: string; person: Pe
           <NavLinks items={ACCOUNT_ITEMS} activeSegment={activeSegment} />
         </nav>
       </div>
-      <SidebarAccount person={person} active={activeSegment === "profile"} />
+      <div className="hidden flex-col gap-2 md:flex">
+        <BookSwitcher signedIn={signedIn} />
+        <SidebarAccount person={person} active={activeSegment === "profile"} />
+      </div>
     </aside>
   );
 }
@@ -152,7 +157,7 @@ export function AppShell({ children, person, notice }: { children: ReactNode; pe
     <PersonProvider person={person}>
       <MonthProvider>
         <div className="grid min-h-screen md:grid-cols-[232px_minmax(0,1fr)]">
-          <Sidebar activeSegment={active?.segment} person={person} />
+          <Sidebar activeSegment={active?.segment} person={person} signedIn={account} />
           <div className="min-w-0">
             <header className="sticky top-0 z-10 flex flex-wrap items-center gap-4 border-b bg-bg/85 px-4 py-3 backdrop-blur-md md:px-8">
               <h1 ref={headingRef} tabIndex={-1} className="min-w-0 flex-1 truncate text-xl font-bold outline-none sm:text-[22px]">
@@ -174,7 +179,9 @@ export function AppShell({ children, person, notice }: { children: ReactNode; pe
             <main className="max-w-7xl px-4 pt-6 pb-[calc(6.5rem+env(safe-area-inset-bottom))] md:px-8 md:pb-12">
               {account ? (
                 <>
+                  <BookSwitcher signedIn className="mb-4 md:hidden" onlyWhenSeveral />
                   <CloudStatus />
+                  <InvitesNotice signedIn />
                   {notice}
                 </>
               ) : null}
