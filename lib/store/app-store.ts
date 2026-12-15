@@ -1,4 +1,4 @@
-import { CloudBook, type CloudImportResult, type CloudState } from "@/lib/books/cloud-book";
+import { CloudBook, type CloudImportResult, type CloudState, type LocalAccountDocument } from "@/lib/books/cloud-book";
 import { loadSignedInBook, saveSignedInChanges } from "@/lib/books/cloud-server";
 import { hasOwnData } from "@/lib/books/trial-import";
 import { canonicalizeDate } from "@/lib/domain/dates";
@@ -33,22 +33,46 @@ export function bindAccount(email: string | null, bookName?: string): void {
   cloud =
     email === null
       ? null
-      : new CloudBook(
-          { load: () => loadSignedInBook(defaultBookName), save: saveSignedInChanges },
-          () => {
-            cloudState = cloud?.state ?? null;
-            emit();
+      : newCloudBook({
+          read: () => readKey(storageKey()),
+          uploaded: () => {
+            const raw = localStorage.getItem(storageKey());
+            if (raw !== null) localStorage.setItem(`${storageKey()}:uploaded-${Date.now()}`, raw);
+            localStorage.removeItem(storageKey());
           },
-          {
-            read: () => readKey(storageKey()),
-            uploaded: () => {
-              const raw = localStorage.getItem(storageKey());
-              if (raw !== null) localStorage.setItem(`${storageKey()}:uploaded-${Date.now()}`, raw);
-              localStorage.removeItem(storageKey());
-            },
-          },
-        );
+        });
   cloudState = cloud?.state ?? null;
+}
+
+function newCloudBook(local?: LocalAccountDocument, bookId?: string): CloudBook {
+  const book: CloudBook = new CloudBook(
+    { load: (id) => loadSignedInBook(defaultBookName, id), save: saveSignedInChanges },
+    () => {
+      // A book left behind by a switch may still answer: only the open one speaks.
+      if (cloud !== book) return;
+      cloudState = book.state;
+      emit();
+    },
+    local,
+    bookId,
+  );
+  return book;
+}
+
+/**
+ * Opens another of the account's books, or the same one read again after joining or leaving.
+ * Saves already on their way finish first. The screens show their skeleton until it arrives.
+ */
+export async function openCloudBook(bookId?: string): Promise<void> {
+  const previous = cloud;
+  if (!previous) return;
+  await previous.settled();
+  if (cloud !== previous) return;
+  // The browser document from before the move to Supabase only ever goes into the first book.
+  cloud = newCloudBook(undefined, bookId);
+  cloudState = cloud.state;
+  emit();
+  void cloud.load();
 }
 
 /** Key of the signed-in data this browser kept before the account was stored on the server. */

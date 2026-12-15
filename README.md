@@ -44,7 +44,7 @@ NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY=<publishable key>
 ALLOWED_GOOGLE_EMAILS=one@gmail.com,two@gmail.com
 ```
 
-The URL must be the hosted project (`https://…supabase.co`). Do not put the service-role key in this file or anywhere in the app. `ALLOWED_GOOGLE_EMAILS` is read only on the server. Do not prefix it with `NEXT_PUBLIC_` and do not commit the real addresses. An empty list lets nobody sign in. Without the two public values, the trial still runs and «Tus libros» says Google is not connected. The same private variable must be set in the Vercel project before the published site will accept a sign-in.
+The URL must be the hosted project (`https://…supabase.co`). Do not put the service-role key in this file or anywhere in the app. `ALLOWED_GOOGLE_EMAILS` is read only on the server. Do not prefix it with `NEXT_PUBLIC_` and do not commit the real addresses. An empty list lets nobody sign in. Without the two public values, the trial still runs and «Entrar con Google» (sidebar and Perfil) says Google is not connected. To sign in from `npm run dev`, add `http://localhost:3000/auth/callback` to Supabase → Authentication → URL Configuration → Redirect URLs; otherwise Google sends you back to the deployed site. The same private variable must be set in the Vercel project before the published site will accept a sign-in.
 
 A signed-in book is stored in Supabase ([ADR-0016](./docs/adr/0016-signed-in-book-in-supabase.md)). Apply the migrations in `supabase/migrations/` to the project before signing in: see [supabase/README.md](./supabase/README.md).
 

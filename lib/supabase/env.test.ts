@@ -29,6 +29,8 @@ describe("supabaseEnv", () => {
     process.env[URL] = "https://example.supabase.co";
     process.env[KEY] = "sb_publishable_example";
     assert.deepEqual(supabaseEnv(), { url: "https://example.supabase.co", key: "sb_publishable_example" });
+    process.env[URL] = "https://example.supabase.co/rest/v1/";
+    assert.deepEqual(supabaseEnv(), { url: "https://example.supabase.co", key: "sb_publishable_example" }, "keeps only the project origin");
   });
 
   it("refuses a URL that is not the hosted project", () => {

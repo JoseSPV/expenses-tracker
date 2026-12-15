@@ -63,6 +63,7 @@ Filter by domain when a task is scoped (e.g. only `auth` ADRs for login work).
 | [0014](./0014-google-sign-in.md) | Google sign-in, trial stays in the browser | accepted | auth |
 | [0015](./0015-investment-portfolio.md) | Investment portfolio per book | accepted | domain, persistence |
 | [0016](./0016-signed-in-book-in-supabase.md) | The signed-in book is stored in Supabase | accepted | persistence, auth, architecture |
+| [0017](./0017-switching-and-sharing-books.md) | Switching between two books and sharing them by invitation | accepted | auth, persistence, ux |
 
 ## Adding a new ADR
 

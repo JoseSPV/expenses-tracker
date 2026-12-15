@@ -300,4 +300,22 @@ describe("CloudBook", () => {
     assert.equal(book.state.phase, "ready");
     assert.equal(book.snapshot()?.categories.length, 2);
   });
+
+  it("asks for the book it was opened with and keeps the one the server opened", async () => {
+    const asked: (string | undefined)[] = [];
+    const empty = rowsAfterInserts([]);
+    const transport: CloudTransport = {
+      load: async (bookId) => {
+        asked.push(bookId);
+        return { ok: true, bookId: "00000000-0000-0000-0000-0000000000b2", rows: empty };
+      },
+      save: async () => ({ ok: true }),
+    };
+    const book = new CloudBook(transport, () => {}, undefined, "00000000-0000-0000-0000-0000000000b1");
+    await book.load();
+    await book.load();
+    assert.deepEqual(asked, ["00000000-0000-0000-0000-0000000000b1", "00000000-0000-0000-0000-0000000000b2"]);
+    assert.equal(book.currentBookId, "00000000-0000-0000-0000-0000000000b2");
+    assert.equal(book.state.bookId, "00000000-0000-0000-0000-0000000000b2");
+  });
 });

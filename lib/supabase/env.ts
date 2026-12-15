@@ -3,7 +3,8 @@ export function supabaseEnv(): { url: string; key: string } | null {
   const url = process.env.NEXT_PUBLIC_SUPABASE_URL;
   const key = process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY;
   if (!url || !key || !isProjectUrl(url) || isServiceRoleKey(key)) return null;
-  return { url, key };
+  // The dashboard also shows the Data API address (`…/rest/v1/`); only the project origin works here.
+  return { url: new URL(url).origin, key };
 }
 
 function isProjectUrl(value: string): boolean {
