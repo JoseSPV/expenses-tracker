@@ -1,5 +1,6 @@
 "use server";
 
+import { isAllowedEmail } from "@/lib/session/allowlist";
 import { problemOf, signedInClient, UUID } from "./server-session";
 import {
   bookName,
@@ -68,8 +69,14 @@ export async function leaveBook(bookId: string): Promise<BooksResult<null>> {
   return isId(bookId) ? call("leave_book", { p_book_id: bookId }, nothing) : invalid;
 }
 
+/** Pending invitations also say whether that address may sign in, so the creator can fix the list. */
 export async function listBookPeople(bookId: string): Promise<BooksResult<BookPeople>> {
-  return isId(bookId) ? call("book_people", { p_book_id: bookId }, parsePeople) : invalid;
+  if (!isId(bookId)) return invalid;
+  const allowed = process.env.ALLOWED_GOOGLE_EMAILS;
+  return call("book_people", { p_book_id: bookId }, (data) => {
+    const people = parsePeople(data);
+    return { ...people, invites: people.invites.map((invite) => ({ ...invite, canSignIn: isAllowedEmail(invite.email, allowed) })) };
+  });
 }
 
 export async function inviteToBook(bookId: string, email: string): Promise<BooksResult<string>> {

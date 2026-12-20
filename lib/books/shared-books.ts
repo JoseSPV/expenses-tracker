@@ -39,6 +39,8 @@ export interface PendingInvite {
   id: string;
   email: string;
   expiresAt: string;
+  /** False when the address is not in ALLOWED_GOOGLE_EMAILS: that person cannot sign in to accept. */
+  canSignIn: boolean;
 }
 
 export interface BookPeople {
@@ -106,6 +108,6 @@ export function parsePeople(value: unknown): BookPeople {
       })),
     invites: list(record.invites)
       .filter((row) => text(row.id))
-      .map((row) => ({ id: text(row.id), email: text(row.email), expiresAt: text(row.expiresAt) })),
+      .map((row) => ({ id: text(row.id), email: text(row.email), expiresAt: text(row.expiresAt), canSignIn: row.canSignIn !== false })),
   };
 }

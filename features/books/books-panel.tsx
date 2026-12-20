@@ -396,6 +396,7 @@ function PeopleCard({ book, onRemove, removing }: { book: BookSummary; onRemove:
                 <div className="min-w-0 flex-1">
                   <p className="truncate text-sm">{pending.email}</p>
                   <p className="text-xs text-muted">{format.message(text.expires, { date: format.date(pending.expiresAt.slice(0, 10)) })}</p>
+                  {pending.canSignIn ? null : <p className="text-xs text-danger">{text.inviteCannotSignIn}</p>}
                 </div>
                 <Button size="sm" variant="ghost" className="min-h-11" pending={busy === `cancel:${pending.id}`} disabled={busy !== null} onClick={() => cancel(pending.id)}>
                   {text.cancelInvite}
