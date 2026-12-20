@@ -43,7 +43,7 @@ describe("shared books", () => {
       }),
       {
         members: [{ userId: "u", name: "ana@example.com", email: "ana@example.com", isCreator: true, isMe: true }],
-        invites: [{ id: "i", email: "bea@example.com", expiresAt: "2026-12-22" }],
+        invites: [{ id: "i", email: "bea@example.com", expiresAt: "2026-12-22", canSignIn: true }],
       },
     );
     assert.deepEqual(parsePeople(null), { members: [], invites: [] });

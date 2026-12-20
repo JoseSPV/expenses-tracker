@@ -104,5 +104,15 @@ export function useBooks(signedIn: boolean): BooksState & { openBookId: string }
     void refreshBooks();
   }, [signedIn, bookId]);
 
+  // An invitation can arrive while the app is open: read again when the person comes back to the tab.
+  useEffect(() => {
+    if (!signedIn) return;
+    const onVisible = () => {
+      if (document.visibilityState === "visible") void refreshBooks();
+    };
+    document.addEventListener("visibilitychange", onVisible);
+    return () => document.removeEventListener("visibilitychange", onVisible);
+  }, [signedIn]);
+
   return { ...current, openBookId: bookId };
 }
