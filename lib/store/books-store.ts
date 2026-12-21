@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useSyncExternalStore } from "react";
+import { fetchBooksOverview } from "@/lib/books/book-reads-client";
 import * as server from "@/lib/books/books-server";
 import { movementsFromRows, type CloudProblem } from "@/lib/books/cloud-book";
 import { readBookMovements } from "@/lib/books/cloud-server";
@@ -40,10 +41,7 @@ export function refreshBooks(): Promise<void> {
   if (state.phase !== "ready") set({ ...state, phase: "loading" });
   reading = (async () => {
     try {
-      const [books, invites] = await Promise.all([
-        server.listMyBooks().catch(() => ({ ok: false, reason: "unavailable" }) as const),
-        server.listMyInvites().catch(() => ({ ok: false, reason: "unavailable" }) as const),
-      ]);
+      const { books, invites } = await fetchBooksOverview();
       if (!books.ok) {
         set({ ...state, phase: state.phase === "ready" ? "ready" : "error" });
         return;

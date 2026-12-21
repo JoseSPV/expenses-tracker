@@ -3,7 +3,6 @@
 import { useState } from "react";
 import { useI18n } from "@/i18n/i18n-provider";
 import { signInProblem } from "@/lib/session/google-sign-in";
-import { createBrowserSupabase } from "@/lib/supabase/browser";
 import { isSupabaseConfigured } from "@/lib/supabase/env";
 
 /**
@@ -25,11 +24,14 @@ export function useGoogleSignIn() {
     }
     setMessage(null);
     setPending(true);
-    const { error } = await createBrowserSupabase()
-      .auth.signInWithOAuth({
-        provider: "google",
-        options: { redirectTo: `${window.location.origin}/auth/callback` },
-      })
+    // The Supabase client is large and only needed here: it loads on the click, not with every page.
+    const { error } = await import("@/lib/supabase/browser")
+      .then(({ createBrowserSupabase }) =>
+        createBrowserSupabase().auth.signInWithOAuth({
+          provider: "google",
+          options: { redirectTo: `${window.location.origin}/auth/callback` },
+        }),
+      )
       .catch(() => ({ error: true }));
     if (!error) return null;
     setPending(false);
