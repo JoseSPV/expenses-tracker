@@ -1,17 +1,6 @@
 "use server";
 
-import {
-  BOOK_TABLES,
-  keyColumn,
-  type BookRows,
-  type BookTable,
-  type Change,
-  type CloudProblem,
-  type LoadResult,
-  type MovementsResult,
-  type Row,
-  type SaveResult,
-} from "./cloud-book";
+import { BOOK_TABLES, keyColumn, type BookRows, type Change, type LoadResult, type MovementsResult, type Row, type SaveResult } from "./cloud-book";
 import { problemOf, signedInClient, UUID } from "./server-session";
 
 /**
@@ -40,46 +29,20 @@ export async function loadSignedInBook(defaultName: string, bookId?: string): Pr
 
     const rows = {} as BookRows;
     for (const table of BOOK_TABLES) {
-      const read = await readTable(supabase, table, openedId);
-      if (!read.ok) return read;
-      rows[table] = read.rows;
+      rows[table] = [];
+      for (let from = 0; ; from += PAGE) {
+        const page = await supabase
+          .from(table)
+          .select("*")
+          .eq("book_id", openedId)
+          .order(keyColumn(table))
+          .range(from, from + PAGE - 1);
+        if (page.error) return { ok: false, reason: problemOf(page.error) };
+        for (const { book_id: _book, updated_by: _by, updated_at: _at, ...row } of page.data as Record<string, unknown>[]) rows[table].push(row);
+        if (page.data.length < PAGE) break;
+      }
     }
     return { ok: true, bookId: openedId, rows };
-  } catch {
-    return { ok: false, reason: "unavailable" };
-  }
-}
-
-type Client = NonNullable<Awaited<ReturnType<typeof signedInClient>>>;
-
-async function readTable(supabase: Client, table: BookTable, bookId: string): Promise<{ ok: true; rows: Row[] } | { ok: false; reason: CloudProblem }> {
-  const rows: Row[] = [];
-  for (let from = 0; ; from += PAGE) {
-    const page = await supabase.from(table).select("*").eq("book_id", bookId).order(keyColumn(table)).range(from, from + PAGE - 1);
-    if (page.error) return { ok: false, reason: problemOf(page.error) };
-    for (const { book_id: _book, updated_by: _by, updated_at: _at, ...row } of page.data as Record<string, unknown>[]) rows.push(row);
-    if (page.data.length < PAGE) break;
-  }
-  return { ok: true, rows };
-}
-
-/**
- * Reads the categories and movements of another of the person's books, to copy from it,
- * without opening it. Row level security returns nothing of a book they are not in.
- */
-export async function readBookMovements(bookId: string): Promise<MovementsResult> {
-  if (typeof bookId !== "string" || !UUID.test(bookId)) return { ok: false, reason: "invalid" };
-  try {
-    const supabase = await signedInClient();
-    if (!supabase) return { ok: false, reason: "needsSession" };
-    const member = await supabase.rpc("is_book_member", { p_book_id: bookId });
-    if (member.error) return { ok: false, reason: problemOf(member.error) };
-    if (member.data !== true) return { ok: false, reason: "forbidden" };
-    const categories = await readTable(supabase, "categories", bookId);
-    if (!categories.ok) return categories;
-    const transactions = await readTable(supabase, "transactions", bookId);
-    if (!transactions.ok) return transactions;
-    return { ok: true, categories: categories.rows, transactions: transactions.rows };
   } catch {
     return { ok: false, reason: "unavailable" };
   }
@@ -111,6 +74,35 @@ export async function saveSignedInChanges(bookId: string, changes: Change[], req
       p_require_empty: requireEmpty === true,
     });
     return error ? { ok: false, reason: problemOf(error) } : { ok: true };
+  } catch {
+    return { ok: false, reason: "unavailable" };
+  }
+}
+
+/**
+ * Reads the categories and movements of another of the person's books, to copy from it,
+ * without opening it. Row level security returns nothing of a book they are not in.
+ */
+export async function readBookMovements(bookId: string): Promise<MovementsResult> {
+  if (typeof bookId !== "string" || !UUID.test(bookId)) return { ok: false, reason: "invalid" };
+  try {
+    const supabase = await signedInClient();
+    if (!supabase) return { ok: false, reason: "needsSession" };
+    const member = await supabase.rpc("is_book_member", { p_book_id: bookId });
+    if (member.error) return { ok: false, reason: problemOf(member.error) };
+    if (member.data !== true) return { ok: false, reason: "forbidden" };
+    const read = async (table: "categories" | "transactions"): Promise<Row[] | null> => {
+      const rows: Row[] = [];
+      for (let from = 0; ; from += PAGE) {
+        const page = await supabase.from(table).select("*").eq("book_id", bookId).order("id").range(from, from + PAGE - 1);
+        if (page.error) return null;
+        for (const { book_id: _book, updated_by: _by, updated_at: _at, ...row } of page.data as Record<string, unknown>[]) rows.push(row);
+        if (page.data.length < PAGE) return rows;
+      }
+    };
+    const [categories, transactions] = await Promise.all([read("categories"), read("transactions")]);
+    if (!categories || !transactions) return { ok: false, reason: "unavailable" };
+    return { ok: true, categories, transactions };
   } catch {
     return { ok: false, reason: "unavailable" };
   }
