@@ -49,7 +49,7 @@ function BudgetHint({ data, categoryId, date, pending }: { data: AppData; catego
 }
 
 function TransactionForm({ data, transaction, onClose }: { data: AppData; transaction?: Transaction; onClose: () => void }) {
-  const { dict } = useI18n();
+  const { dict, format } = useI18n();
   const { month, goTo } = useMonth();
   const toast = useToast();
   const text = dict.transactions;
@@ -94,6 +94,11 @@ function TransactionForm({ data, transaction, onClose }: { data: AppData; transa
       onDelete={remove}
       submitDisabled={showCategoryForm || !categoryId || parsed === null || parsed <= 0}
     >
+      {transaction?.origin ? (
+        <p className="text-[13px] text-muted">
+          {format.message(dict.books.copy.tagTitle, { name: transaction.origin.bookName, share: format.quantity(transaction.origin.share) })}
+        </p>
+      ) : null}
       <div data-tour="movement-amount">
         <Field label={dict.common.amount}>
           <Input type="number" inputMode="decimal" step="0.01" min="0.01" required data-autofocus value={amount} onChange={(e) => setAmount(e.target.value)} />

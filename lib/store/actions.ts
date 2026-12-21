@@ -21,7 +21,8 @@ import type { SeedText } from "@/i18n/types";
 import { deleteVersioned, saveVersioned } from "@/lib/books/investments";
 import type { CloudImportResult } from "@/lib/books/cloud-book";
 import { saveTransaction as saveMovement } from "@/lib/books/transactions";
-import { importTrialIntoAccount, replaceData, updateData } from "./app-store";
+import { copyMovements, type CopyOptions, type CopyResult, type CopySource } from "@/lib/books/copy-movements";
+import { getCloudState, importTrialIntoAccount, replaceData, updateData } from "./app-store";
 import { emptyAppData } from "./document-for-visit";
 import { createSeedData } from "./seed";
 
@@ -73,6 +74,20 @@ export const deleteTransaction = (id: string) =>
   });
 
 export const clearAllData = () => replaceData(emptyAppData());
+
+/**
+ * Copies another book's movements into `intoBookId` at a share of their amount.
+ * Null when that book is no longer the one open (switched meanwhile) or has not loaded.
+ */
+export function copyMovementsFrom(intoBookId: string, source: CopySource, options: CopyOptions): CopyResult | null {
+  if (!intoBookId || getCloudState()?.bookId !== intoBookId) return null;
+  let result: CopyResult | null = null;
+  const saved = updateData((d) => {
+    result = copyMovements(d, intoBookId, source, options, newId);
+    if (result.copied === 0) return false;
+  });
+  return saved || (result as CopyResult | null)?.copied === 0 ? result : null;
+}
 
 // Categories
 

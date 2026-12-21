@@ -22,6 +22,17 @@ export interface Transaction {
   note: string;
   /** Missing on data saved before versions existed. Treated as 1. */
   version?: number;
+  /** Set on a copy of a movement from another book. Copying again skips movements that already have a copy. */
+  origin?: TransactionOrigin;
+}
+
+export interface TransactionOrigin {
+  bookId: string;
+  /** The book's name when it was copied, to label the copy. */
+  bookName: string;
+  transactionId: string;
+  /** Percent of the original amount, 0–100. */
+  share: number;
 }
 
 /** Monthly limit per expense category id, reused every month. */

@@ -2,7 +2,7 @@
 
 import Link, { useLinkStatus } from "next/link";
 import { usePathname } from "next/navigation";
-import { useEffect, useRef, useState, type ReactNode } from "react";
+import { Fragment, useEffect, useRef, useState, type ReactNode } from "react";
 import { ChevronLeft, ChevronRight, Plus, SunMoon } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { BookSwitcher } from "@/features/books/book-switcher";
@@ -14,6 +14,7 @@ import { homeScreen } from "@/lib/session/home-screen";
 import { shellTitle } from "@/lib/session/shell-content";
 import type { Person } from "@/lib/session/placeholders";
 import { bindAccount } from "@/lib/store/app-store";
+import { useBookKey } from "@/lib/store/use-cloud-state";
 import { cn } from "@/lib/utils";
 import { CloudStatus } from "./cloud-status";
 import { MonthProvider, useMonth } from "./month-context";
@@ -143,6 +144,8 @@ export function AppShell({ children, person, notice }: { children: ReactNode; pe
   const [transactionOpen, setTransactionOpen] = useState(false);
   const [tourActive, setTourActive] = useState(false);
   const closeTransaction = () => setTransactionOpen(false);
+  // A screen keeps nothing of the last book (an open form, a filter by its category) after a switch.
+  const bookKey = useBookKey();
 
   useEffect(() => {
     if (skipFocus.current) {
@@ -185,7 +188,7 @@ export function AppShell({ children, person, notice }: { children: ReactNode; pe
                   {notice}
                 </>
               ) : null}
-              {children}
+              <Fragment key={bookKey}>{children}</Fragment>
             </main>
           </div>
         </div>
