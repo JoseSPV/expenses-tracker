@@ -1,11 +1,11 @@
 "use client";
 
 import { useState } from "react";
-import { Download } from "lucide-react";
+import { Copy, Download } from "lucide-react";
 import { useMonth } from "@/components/layout/month-context";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
-import { ColorDot, EmptyState } from "@/components/ui/indicators";
+import { Badge, ColorDot, EmptyState } from "@/components/ui/indicators";
 import { Input, Select } from "@/components/ui/input";
 import { ViewSkeleton } from "@/components/ui/view-skeleton";
 import { useI18n } from "@/i18n/i18n-provider";
@@ -16,6 +16,9 @@ import { categoryOrPlaceholder, sortedCategories, spendingByCategory, totals, tr
 import { fold } from "@/lib/domain/text";
 import type { AppData, CategoryType, MonthKey, Transaction } from "@/lib/domain/types";
 import { useAppData } from "@/lib/store/use-app-data";
+import { useBooks } from "@/lib/store/books-store";
+import { useCloudState } from "@/lib/store/use-cloud-state";
+import { CopyMovementsDialog } from "@/features/books/copy-movements-dialog";
 import { TransactionFormDialog } from "./transaction-form-dialog";
 
 interface Filters {
@@ -64,6 +67,11 @@ export function TransactionsView() {
   const text = dict.transactions;
   const [filters, setFilters] = useState<Filters>({ query: "", type: "all", categoryId: "all" });
   const [editing, setEditing] = useState<Transaction | null>(null);
+  const [copying, setCopying] = useState(false);
+  const signedIn = useCloudState() !== null;
+  const { books, openBookId } = useBooks(signedIn);
+  const openBook = books.find((book) => book.id === openBookId);
+  const otherBooks = books.filter((book) => book.id !== openBookId);
   const filterKey = `${month ?? ""}\0${filters.query}\0${filters.type}\0${filters.categoryId}`;
   const [seenKey, setSeenKey] = useState(filterKey);
   const [pages, setPages] = useState(1);
@@ -122,6 +130,12 @@ export function TransactionsView() {
           <Download size={16} aria-hidden />
           {text.export}
         </Button>
+        {openBook && otherBooks.length > 0 ? (
+          <Button className="max-sm:basis-full" onClick={() => setCopying(true)}>
+            <Copy size={16} aria-hidden />
+            {dict.books.copy.open}
+          </Button>
+        ) : null}
       </Card>
 
       <Card>
@@ -159,7 +173,16 @@ export function TransactionsView() {
                     <ColorDot color={category.color} />
                     <span className="flex min-w-0 flex-1 flex-col">
                       <strong className="truncate font-semibold">{t.note || category.name}</strong>
-                      <small className="text-[13px] text-muted">{category.name}</small>
+                      <small className="flex min-w-0 flex-wrap items-center gap-x-2 gap-y-0.5 text-[13px] text-muted">
+                        {category.name}
+                        {t.origin ? (
+                          <Badge className="max-w-full truncate font-medium">
+                            <span title={format.message(dict.books.copy.tagTitle, { name: t.origin.bookName, share: format.quantity(t.origin.share) })}>
+                              {format.message(dict.books.copy.tag, { name: t.origin.bookName, share: format.quantity(t.origin.share) })}
+                            </span>
+                          </Badge>
+                        ) : null}
+                      </small>
                     </span>
                     <span className={`font-semibold whitespace-nowrap tabular-nums ${income ? "text-success" : ""}`}>
                       {income ? "+" : "−"}
@@ -179,6 +202,9 @@ export function TransactionsView() {
       </Card>
 
       <TransactionFormDialog open={editing !== null} onClose={() => setEditing(null)} transaction={editing ?? undefined} />
+      {openBook ? (
+        <CopyMovementsDialog open={copying} onClose={() => setCopying(false)} data={data} intoBook={openBook} otherBooks={otherBooks} month={month} />
+      ) : null}
     </section>
   );
 }

@@ -2,6 +2,9 @@
 
 import { useEffect, useSyncExternalStore } from "react";
 import * as server from "@/lib/books/books-server";
+import { movementsFromRows, type CloudProblem } from "@/lib/books/cloud-book";
+import { readBookMovements } from "@/lib/books/cloud-server";
+import type { CopySource } from "@/lib/books/copy-movements";
 import type { BooksResult, BookSummary, InviteForMe } from "@/lib/books/shared-books";
 import { getCloudState, openCloudBook } from "./app-store";
 import { useCloudState } from "./use-cloud-state";
@@ -88,6 +91,13 @@ export const inviteToBook = (bookId: string, email: string) => change(() => serv
 export const cancelInvite = (inviteId: string) => change(() => server.cancelInvite(inviteId));
 export const removeMember = (bookId: string, userId: string) => change(() => server.removeMember(bookId, userId));
 export const listBookPeople = server.listBookPeople;
+
+/** Another of the account's books, read without opening it, to copy its movements into the open one. */
+export async function readBookToCopy(bookId: string, bookName: string): Promise<{ ok: true; source: CopySource } | { ok: false; reason: CloudProblem }> {
+  const result = await readBookMovements(bookId).catch(() => ({ ok: false, reason: "unavailable" }) as const);
+  if (!result.ok) return result;
+  return { ok: true, source: { bookId, bookName, ...movementsFromRows(result.categories, result.transactions) } };
+}
 
 /** The list, read on first use while signed in. Without a session it stays empty. */
 export function useBooks(signedIn: boolean): BooksState & { openBookId: string } {

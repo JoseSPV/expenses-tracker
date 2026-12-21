@@ -318,4 +318,66 @@ describe("CloudBook", () => {
     assert.equal(book.currentBookId, "00000000-0000-0000-0000-0000000000b2");
     assert.equal(book.state.bookId, "00000000-0000-0000-0000-0000000000b2");
   });
+
+  it("sends a change to the book it was made in, even if a read in between opens another", async () => {
+    const empty = rowsAfterInserts(diffBook(emptyBook(), sample(), {}).changes);
+    let served = "00000000-0000-0000-0000-0000000000b1";
+    const savedTo: string[] = [];
+    let release!: () => void;
+    const hold = new Promise<void>((resolve) => (release = resolve));
+    const transport: CloudTransport = {
+      load: async () => ({ ok: true, bookId: served, rows: structuredClone(empty) }),
+      save: async (bookId) => {
+        savedTo.push(bookId);
+        await hold;
+        return { ok: true };
+      },
+    };
+    const book = new CloudBook(transport, () => {});
+    await book.load();
+    book.update((draft) => void (draft.transactions[0]!.amount = 30));
+    // Removed from the book on another device: the server now opens the other one.
+    served = "00000000-0000-0000-0000-0000000000b2";
+    await book.load();
+    release();
+    await settle();
+    assert.deepEqual(savedTo, ["00000000-0000-0000-0000-0000000000b1"]);
+    assert.equal(book.currentBookId, "00000000-0000-0000-0000-0000000000b1");
+  });
+
+  it("a closed book refuses changes and reads nothing", async () => {
+    const server = fakeServer(sample());
+    const book = await loaded(server);
+    book.close();
+    assert.equal(
+      book.update((draft) => void (draft.transactions[0]!.amount = 30)),
+      false,
+    );
+    assert.equal(server.calls.length, 0);
+  });
+
+  it("the next book reads only after the previous one's saves are answered", async () => {
+    const server = fakeServer(sample());
+    const previous = await loaded(server);
+    const release = server.pause();
+    previous.update((draft) => void (draft.transactions[0]!.amount = 30));
+    previous.close();
+    let reads = 0;
+    const transport: CloudTransport = { load: (id) => (reads++, server.transport.load(id)), save: server.transport.save };
+    const next = new CloudBook(transport, () => {}, undefined, "00000000-0000-0000-0000-000000000001", previous.settled());
+    const loading = next.load();
+    await settle();
+    assert.equal(reads, 0);
+    release();
+    await loading;
+    assert.equal(reads, 1);
+    assert.equal(next.snapshot()?.transactions[0]?.amount, 30);
+  });
+
+  it("round-trips the origin of a copied movement", () => {
+    const book = sample();
+    book.transactions[0]!.origin = { bookId: "00000000-0000-0000-0000-0000000000a1", bookName: "Casa", transactionId: "x1", share: 50 };
+    const { data } = bookFromRows(rowsAfterInserts(diffBook(emptyBook(), book, {}).changes));
+    assert.deepEqual(data.transactions[0], book.transactions[0]);
+  });
 });

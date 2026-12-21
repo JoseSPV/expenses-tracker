@@ -20,22 +20,24 @@ function byNewest(a: Movement, b: Movement): number {
   return a.id < b.id ? -1 : 1;
 }
 
-export type SaveTransactionResult =
-  | { ok: true; movements: Movement[] }
-  | { ok: false; current: Movement }
+export type SaveTransactionResult<T extends Movement = Movement> =
+  | { ok: true; movements: T[] }
+  | { ok: false; current: T }
   | { ok: false; missing: true };
 
 /** Replaces a movement only when `expectedVersion` is still the one stored. Returns a new list. */
-export function saveTransaction(
-  movements: Movement[],
+export function saveTransaction<T extends Movement>(
+  movements: T[],
   input: Omit<Movement, "version"> & { expectedVersion: number },
-): SaveTransactionResult {
+): SaveTransactionResult<T> {
   const index = movements.findIndex((movement) => movement.id === input.id);
   const current = movements[index];
   if (!current) return { ok: false, missing: true };
   const version = current.version ?? 1;
   if (version !== input.expectedVersion) return { ok: false, current: { ...current, version } };
-  const saved: Movement = {
+  // Keeps what the form does not edit, such as the book a copied movement came from.
+  const saved: T = {
+    ...current,
     id: input.id,
     amount: input.amount,
     categoryId: input.categoryId,
