@@ -9,6 +9,7 @@ import type {
   NetWorthSnapshot,
   RecurringItem,
   Transaction,
+  TransactionOrigin,
 } from "@/lib/domain/types";
 
 /**
@@ -64,7 +65,7 @@ function rowsOf(data: AppData, table: BookTable): Row[] {
     case "categories":
       return data.categories.map((c) => ({ id: c.id, name: c.name, color: c.color, type: c.type }));
     case "transactions":
-      return data.transactions.map((t) => ({ id: t.id, amount: t.amount, category_id: t.categoryId, date: t.date, note: t.note }));
+      return data.transactions.map((t) => ({ id: t.id, amount: t.amount, category_id: t.categoryId, date: t.date, note: t.note, origin: t.origin ?? null }));
     case "budgets":
       return Object.entries(data.budgets).map(([categoryId, limit]) => ({ category_id: categoryId, limit_amount: limit }));
     case "goals":
@@ -120,6 +121,14 @@ export function emptyBook(): AppData {
 
 const versionKey = (table: BookTable, key: string) => `${table}:${key}`;
 
+/** The `origin` column of a copied movement. Missing before migration 20261221100000. */
+function originOf(value: unknown): TransactionOrigin | null {
+  if (!value || typeof value !== "object") return null;
+  const origin = value as Record<string, unknown>;
+  if (typeof origin.bookId !== "string" || typeof origin.transactionId !== "string") return null;
+  return { bookId: origin.bookId, bookName: str(origin.bookName), transactionId: origin.transactionId, share: num(origin.share) };
+}
+
 /** Builds the in-memory book from database rows. Rows that do not fit the domain are left out. */
 export function bookFromRows(rows: BookRows): { data: AppData; versions: Versions } {
   const data = emptyBook();
@@ -134,16 +143,19 @@ export function bookFromRows(rows: BookRows): { data: AppData; versions: Version
     version("categories", row);
     return { id: str(row.id), name: str(row.name), color: str(row.color), type: row.type === "income" ? "income" : "expense" };
   });
-  data.transactions = rows.transactions.map(
-    (row): Transaction => ({
+  data.transactions = rows.transactions.map((row): Transaction => {
+    const transaction: Transaction = {
       id: str(row.id),
       amount: num(row.amount),
       categoryId: str(row.category_id),
       date: day(row.date),
       note: str(row.note),
       version: version("transactions", row),
-    }),
-  );
+    };
+    const origin = originOf(row.origin);
+    if (origin) transaction.origin = origin;
+    return transaction;
+  });
   for (const row of rows.budgets) {
     version("budgets", row);
     data.budgets[str(row.category_id)] = num(row.limit_amount);
@@ -293,6 +305,17 @@ export type CloudProblem = "conflict" | "notFound" | "forbidden" | "invalid" | "
 
 export type LoadResult = { ok: true; bookId: string; rows: BookRows } | { ok: false; reason: CloudProblem };
 export type SaveResult = { ok: true } | { ok: false; reason: CloudProblem };
+/** The categories and movement rows of a book that is not open, to copy from it. */
+export type MovementsResult = { ok: true; categories: Row[]; transactions: Row[] } | { ok: false; reason: CloudProblem };
+
+/** Reads the rows of `readBookMovements` into domain items. */
+export function movementsFromRows(categories: Row[], transactions: Row[]): Pick<AppData, "categories" | "transactions"> {
+  const rows = Object.fromEntries(BOOK_TABLES.map((table) => [table, [] as Row[]])) as BookRows;
+  rows.categories = categories;
+  rows.transactions = transactions;
+  const { data } = bookFromRows(rows);
+  return { categories: data.categories, transactions: data.transactions };
+}
 
 export interface CloudTransport {
   /** Opens `bookId` when the account is still a member of it, otherwise the book the server picks. */
@@ -334,17 +357,30 @@ export class CloudBook {
   private generation = 0;
   private loading: Promise<void> | null = null;
   private lastLoad = 0;
+  /** Set when another book replaces this one on screen: it takes no more changes and reads nothing. */
+  private closed = false;
   state: CloudState = { phase: "idle", saving: false, problem: null, problemId: 0, bookId: "" };
 
   private readonly transport: CloudTransport;
   private readonly onChange: () => void;
   private readonly local?: LocalAccountDocument;
+  /** The first read waits for this, so the saves of the book on screen before finish first. */
+  private readonly after: Promise<unknown>;
 
-  constructor(transport: CloudTransport, onChange: () => void, local?: LocalAccountDocument, bookId = "") {
+  constructor(transport: CloudTransport, onChange: () => void, local?: LocalAccountDocument, bookId = "", after: Promise<unknown> = Promise.resolve()) {
     this.transport = transport;
     this.onChange = onChange;
     this.local = local;
     this.bookId = bookId;
+    this.after = after;
+  }
+
+  /**
+   * Another book is replacing this one on screen. Changes already queued still go to this book;
+   * new ones are refused, and nothing is read again.
+   */
+  close(): void {
+    this.closed = true;
   }
 
   /** The book on screen, or the one asked for until it loads. Empty before the first read. */
@@ -393,16 +429,20 @@ export class CloudBook {
     if (!hadData) this.setState({ phase: "loading" });
     this.loading = (async () => {
       try {
+        await this.after.catch(() => undefined);
+        if (this.closed) return;
         const result: LoadResult = await this.transport.load(this.bookId || undefined).catch(() => ({ ok: false, reason: "unavailable" }) as const);
+        if (this.closed) return;
         if (!result.ok) {
           if (hadData) this.report(result.reason);
           else this.setState({ phase: "error", problem: result.reason, problemId: this.state.problemId + 1 });
           return;
         }
-        this.bookId = result.bookId;
         const { data, versions } = bookFromRows(result.rows);
-        // A save that started after this read began would be overwritten by older rows.
+        // A save that started after this read began would be overwritten by older rows. Leave the book
+        // id alone too: the server may have opened another book, and the queued changes belong to this one.
         if (this.pending > 0) return;
+        this.bookId = result.bookId;
         if (await this.uploadLocalDocument(data)) return;
         this.accept(data, versions);
         this.lastLoad = Date.now();
@@ -440,7 +480,7 @@ export class CloudBook {
    * The screen updates when the server confirms; on any failure the book is read again.
    */
   update(recipe: (draft: AppData) => boolean | void): boolean {
-    if (!this.head || this.state.phase !== "ready") return false;
+    if (this.closed || !this.head || this.state.phase !== "ready") return false;
     const draft = structuredClone(this.head);
     if (recipe(draft) === false) return false;
     const { changes, versions } = diffBook(this.head, draft, this.headVersions);
@@ -454,12 +494,14 @@ export class CloudBook {
 
   private enqueue(changes: Change[], data: AppData, versions: Versions): void {
     const generation = this.generation;
+    // The book these changes were made on, whatever is read in the meantime.
+    const bookId = this.bookId;
     this.pending += 1;
     if (!this.state.saving) this.setState({ saving: true });
     this.queue = this.queue.then(async () => {
       try {
         if (generation !== this.generation) return;
-        const result = await this.transport.save(this.bookId, changes, false);
+        const result = await this.transport.save(bookId, changes, false);
         if (generation !== this.generation) return;
         if (result.ok) {
           this.pending -= 1;
@@ -491,7 +533,7 @@ export class CloudBook {
 
   /** Copies a whole document into this book, only while the book is empty. */
   async importDocument(document: AppData | null, hasOwnData: (document: AppData) => boolean): Promise<CloudImportResult> {
-    if (!this.confirmed || this.pending > 0) return "failed";
+    if (this.closed || !this.confirmed || this.pending > 0) return "failed";
     if (!isEmptyBook(this.confirmed)) return "notEmpty";
     if (!document || !hasOwnData(document)) return "nothing";
     const { changes } = diffBook(emptyBook(), document, {});

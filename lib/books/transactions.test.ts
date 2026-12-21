@@ -93,4 +93,16 @@ describe("saveTransaction", () => {
     assert.equal(saved.movements[0]?.amount, 12);
     assert.equal(saved.movements[0]?.version, 2);
   });
+
+  it("keeps the book a copied movement came from when it is edited", () => {
+    const origin = { bookId: "b1", bookName: "Casa", transactionId: "s1", share: 50 };
+    const movements = [{ id: "c1", amount: 40, categoryId: "food", date: "2026-12-03", note: "", version: 1, origin }];
+
+    const saved = saveTransaction(movements, { id: "c1", amount: 45, categoryId: "food", date: "2026-12-03", note: "x", expectedVersion: 1 });
+
+    assert.equal(saved.ok, true);
+    if (!saved.ok) return;
+    assert.deepEqual(saved.movements[0]?.origin, origin);
+    assert.equal(saved.movements[0]?.amount, 45);
+  });
 });
