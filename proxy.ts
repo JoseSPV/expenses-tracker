@@ -21,8 +21,8 @@ function preferredLocale(request: NextRequest): Locale {
 
 export async function proxy(request: NextRequest) {
   const { pathname } = request.nextUrl;
-  // The Google return route has no language prefix. A redirect would drop the code.
-  if (pathname === "/auth" || pathname.startsWith("/auth/")) return updateSession(request);
+  // The Google return route and the book reads have no language prefix. A redirect would drop the code.
+  if (["/auth", "/api"].some((prefix) => pathname === prefix || pathname.startsWith(`${prefix}/`))) return updateSession(request);
 
   const hasLocalePrefix = locales.some((locale) => pathname === `/${locale}` || pathname.startsWith(`/${locale}/`));
   if (!hasLocalePrefix) {

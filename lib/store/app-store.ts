@@ -1,5 +1,6 @@
 import { CloudBook, type CloudImportResult, type CloudState, type LocalAccountDocument } from "@/lib/books/cloud-book";
-import { loadSignedInBook, saveSignedInChanges } from "@/lib/books/cloud-server";
+import { fetchSignedInBook } from "@/lib/books/book-reads-client";
+import { saveSignedInChanges } from "@/lib/books/cloud-server";
 import { hasOwnData } from "@/lib/books/trial-import";
 import { canonicalizeDate } from "@/lib/domain/dates";
 import type { AppData } from "@/lib/domain/types";
@@ -46,7 +47,7 @@ export function bindAccount(email: string | null, bookName?: string): void {
 
 function newCloudBook(local?: LocalAccountDocument, bookId?: string): CloudBook {
   const book: CloudBook = new CloudBook(
-    { load: (id) => loadSignedInBook(defaultBookName, id), save: saveSignedInChanges },
+    { load: (id) => fetchSignedInBook(defaultBookName, id), save: saveSignedInChanges },
     () => {
       // A book left behind by a switch may still answer: only the open one speaks.
       if (cloud !== book) return;

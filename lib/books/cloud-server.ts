@@ -1,52 +1,16 @@
 "use server";
 
-import { BOOK_TABLES, keyColumn, type BookRows, type Change, type LoadResult, type SaveResult } from "./cloud-book";
+import { BOOK_TABLES, type Change, type SaveResult } from "./cloud-book";
 import { problemOf, signedInClient, UUID } from "./server-session";
 
 /**
+ * Saving a signed-in book. Reading it goes through `app/api/book` (see `book-reads.ts`).
  * Server side of a signed-in book. The session cookie stays on the server (ADR-0014), so the
  * browser asks here and these functions call Supabase as the person. Row level security in the
  * database decides what they may read and write; nothing here uses a service key.
  */
 
-/** PostgREST returns at most this many rows per request by default. */
-const PAGE = 1000;
 const MAX_CHANGES = 20_000;
-
-/**
- * Opens one of the person's books (creating the first one the first time) and reads all its rows.
- * `bookId` asks for a given book; the server opens another one if the person is no longer in it.
- */
-export async function loadSignedInBook(defaultName: string, bookId?: string): Promise<LoadResult> {
-  try {
-    const supabase = await signedInClient();
-    if (!supabase) return { ok: false, reason: "needsSession" };
-    const name = typeof defaultName === "string" ? defaultName.slice(0, 80) : "";
-    const wanted = typeof bookId === "string" && UUID.test(bookId) ? bookId : null;
-    const opened = await supabase.rpc("open_book", { p_default_name: name, p_book_id: wanted });
-    if (opened.error || typeof opened.data !== "string") return { ok: false, reason: problemOf(opened.error) };
-    const openedId = opened.data;
-
-    const rows = {} as BookRows;
-    for (const table of BOOK_TABLES) {
-      rows[table] = [];
-      for (let from = 0; ; from += PAGE) {
-        const page = await supabase
-          .from(table)
-          .select("*")
-          .eq("book_id", openedId)
-          .order(keyColumn(table))
-          .range(from, from + PAGE - 1);
-        if (page.error) return { ok: false, reason: problemOf(page.error) };
-        for (const { book_id: _book, updated_by: _by, updated_at: _at, ...row } of page.data as Record<string, unknown>[]) rows[table].push(row);
-        if (page.data.length < PAGE) break;
-      }
-    }
-    return { ok: true, bookId: openedId, rows };
-  } catch {
-    return { ok: false, reason: "unavailable" };
-  }
-}
 
 function isChangeList(value: unknown): value is Change[] {
   return (

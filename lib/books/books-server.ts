@@ -5,14 +5,10 @@ import { problemOf, signedInClient, UUID } from "./server-session";
 import {
   bookName,
   inviteEmail,
-  parseBooks,
-  parseInvites,
   parsePeople,
   type BookPeople,
-  type BookSummary,
   type BooksProblem,
   type BooksResult,
-  type InviteForMe,
 } from "./shared-books";
 
 /**
@@ -41,14 +37,6 @@ const isId = (value: unknown): value is string => typeof value === "string" && U
 const invalid = { ok: false, reason: "invalid" } as const;
 const nothing = (): null => null;
 const id = (data: unknown): string => (typeof data === "string" ? data : "");
-
-export async function listMyBooks(): Promise<BooksResult<BookSummary[]>> {
-  return call("my_books", {}, parseBooks);
-}
-
-export async function listMyInvites(): Promise<BooksResult<InviteForMe[]>> {
-  return call("my_invites", {}, parseInvites);
-}
 
 /** Returns the new book's id. `full` when the account already has two. */
 export async function createBook(name: string): Promise<BooksResult<string>> {
